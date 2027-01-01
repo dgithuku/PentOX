@@ -1,0 +1,10 @@
+name: Try apps
+on: {push: {branches: [try-apps]}}
+permissions: {contents: read}
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    strategy: {fail-fast: false, matrix: {app: [burp, tor]}}
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker run --rm --shm-size=1g -v "$PWD:/src:ro" debian:trixie bash /src/try.sh ${{ matrix.app }}
