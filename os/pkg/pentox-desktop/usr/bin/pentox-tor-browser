@@ -1,0 +1,45 @@
+#!/bin/bash
+# Start Tor Browser. The first time, fetch it from the Tor Project and check its signature.
+# It lives in your own folder, because Tor Browser keeps itself up to date there.
+set -euo pipefail
+base=${XDG_DATA_HOME:-$HOME/.local/share}/tor-browser
+maker=EF6E286DDA85EA2A4BA7DE684E2C6E8793298290       # from https://support.torproject.org
+key=https://openpgpkey.torproject.org/.well-known/openpgpkey/torproject.org/hu/kounek7zrdx745qydx6p59t9mqjpuhdf
+
+[ "$(id -u)" != 0 ] || { echo "Start Tor Browser as yourself, without sudo."; exit 1; }
+if [ -x "$base/Browser/start-tor-browser" ]; then exec "$base/Browser/start-tor-browser" --detach "$@"; fi
+if [ ! -t 1 ] && [ -z "${PENTOX_TERMINAL:-}" ] && command -v xfce4-terminal > /dev/null; then
+  PENTOX_TERMINAL=1 exec xfce4-terminal --disable-server --title "Tor Browser" -x "$0" "$@"     # show the progress
+fi
+
+stop() { echo; echo "Tor Browser was not installed: $*"; [ ! -t 0 ] || read -rp "Press Enter to close. " _; exit 1; }
+get() { curl -fL --proto =https --connect-timeout 20 --retry 2 "$@"; }
+case $(uname -m) in x86_64) type=linux-x86_64 ;; aarch64) type=linux-aarch64 ;; *) stop "there is no version for this processor" ;; esac
+mkdir -p "$(dirname "$base")"
+work=$(mktemp -d "$base.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+export GNUPGHOME=$work/keys; mkdir -m 700 "$GNUPGHOME"
+
+echo "Tor Browser is downloaded once, from the Tor Project. This is about 120 MB."
+echo
+get -sS -o "$work/list" https://aus1.torproject.org/torbrowser/update_3/release/downloads.json || stop "the Tor Project could not be reached"
+version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["version"])' "$work/list")
+[[ $version =~ ^[0-9]+(\.[0-9]+)+$ ]] || stop "the version list makes no sense"
+file=https://dist.torproject.org/torbrowser/$version/tor-browser-$type-$version.tar.xz
+get -# -o "$work/browser" "$file" || stop "version $version could not be downloaded"
+get -sS -o "$work/signature" "$file.asc" || stop "its signature could not be downloaded"
+get -sS -o "$work/key" "$key" || stop "the Tor Project's key could not be downloaded"
+
+echo "Checking the signature..."
+gpg --batch --quiet --import "$work/key" 2> /dev/null || stop "the key is not complete"
+# The signature must come from the Tor Browser developers' key, and from no other.
+gpg --batch --status-fd 3 --verify "$work/signature" "$work/browser" 3> "$work/status" 2> /dev/null || stop "the signature is wrong, so do not trust this download"
+grep -qE "^\[GNUPG:\] VALIDSIG .* $maker\$" "$work/status" || stop "it is signed by somebody else"
+echo "Good: signed by the Tor Browser developers."
+
+mkdir "$work/new"
+tar -xJf "$work/browser" -C "$work/new" --strip-components=1 --no-same-owner || stop "it could not be unpacked"
+rm -rf "$base"; mv "$work/new" "$base"
+rm -rf "$work"; unset GNUPGHOME
+echo "Starting Tor Browser $version..."
+"$base/Browser/start-tor-browser" --detach "$@"
