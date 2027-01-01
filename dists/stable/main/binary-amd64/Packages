@@ -1,0 +1,47 @@
+Package: pentox-desktop
+Architecture: all
+Version: 0.5.2
+Priority: optional
+Section: admin
+Maintainer: PentOX <pentox@localhost>
+Depends: pentox (= 0.5.2), xfce4, xfce4-terminal, xfce4-genmon-plugin, xfce4-notifyd, lxpolkit, network-manager-gnome, lightdm, lightdm-gtk-greeter, gir1.2-lightdm-1, gir1.2-gtk-3.0, python3-gi, python3-gi-cairo, xserver-xorg, x11-xserver-utils, dbus-x11, papirus-icon-theme, librsvg2-common, fonts-jetbrains-mono, picom, light-locker, adwaita-icon-theme, fonts-dejavu-core, fonts-inter, spice-vdagent, firefox-esr, xz-utils, wireshark, libreoffice-writer, libreoffice-calc, libreoffice-impress, libreoffice-gtk3, fonts-liberation
+Filename: pool/pentox-desktop_0.5.2_all.deb
+Size: 1691804
+MD5sum: 43ab679c3761e2f0c8be742b7520884f
+SHA1: 2592fd8a08171f9594b043d79f2c2687113c3a9c
+SHA256: 56f42c943b109cb54207c224ef90de68e5594b813859615478cf81132541d2ef
+SHA512: d39d5fb7789407743b61c1fb82ce544b878b081b5f92f2f5c77490f4489b283e363572cb640c92ca9582679c8962a8afe3279f2a38c6cba381c6106019403d04
+Description: PentOX desktop and login screen
+
+Package: pentox-tools
+Architecture: all
+Version: 0.5.2
+Priority: optional
+Section: admin
+Maintainer: PentOX <pentox@localhost>
+Depends: pentox (= 0.5.2)
+Recommends: nmap, masscan, whois, bind9-dnsutils, nbtscan, onesixtyone, whatweb, ffuf, gobuster, sqlmap, sslscan, smbclient, ldap-utils, python3-impacket, hydra, john, hashcat, tshark, tcpdump, socat, netcat-openbsd, proxychains4, aircrack-ng
+Filename: pool/pentox-tools_0.5.2_all.deb
+Size: 876
+MD5sum: 7f03edbc522d1e602b94cac9f2e80431
+SHA1: 8434009e9ec093833beb02adbab83366942c30b8
+SHA256: 24aa1f014df1faf38863d547459e992c8aa754d45dd86b00dcaf18ea4a70dcbb
+SHA512: 10d05f98093a50a8ea9a8577fcc8ca440751b6697771c520e88f1d2060960c8c43a6e45189c424f6f4f36cc674eb2b12fe80e8858e300b4dbca3d9cb97f03be8
+Description: PentOX selection of penetration testing tools
+
+Package: pentox
+Architecture: all
+Version: 0.5.2
+Priority: optional
+Section: admin
+Maintainer: PentOX <pentox@localhost>
+Depends: python3, sudo, nftables, gnupg, curl, ca-certificates, python3-docx, python3-openpyxl
+Recommends: sudo, network-manager, nftables, openvpn, open-vm-tools, systemd-timesyncd, tzdata, keyboard-configuration, console-setup, cryptsetup, cryptsetup-initramfs, dosfstools, fdisk, util-linux-extra, grub2-common, efibootmgr, curl, git, vim-tiny, less, man-db, python3, apparmor, unattended-upgrades, zsh, zsh-autosuggestions, zsh-syntax-highlighting, fzf, bat, eza, ripgrep, btop, tmux, ncurses-term, kbd
+Filename: pool/pentox_0.5.2_all.deb
+Size: 55836
+MD5sum: 8aabaccccca114e927f81ea5751cd8a8
+SHA1: b6bcf3604c99871eedd07442da6d219a51a84ce8
+SHA256: f6926b8fc2e34a2009fcdcc2007582154f075236c79e565e9cc0e30747f00fd9
+SHA512: 80ff6b40827af5541943bdc33814bc7f9834bd17d6dec49c5d251df2c219df3b03ded6dc480cc74118b61c8fc5add995d30b5dbe719b5d0e15cf774e96c2f75c
+Description: PentOX command, updates and system identity
+

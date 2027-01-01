@@ -1,0 +1,27 @@
+Architectures: amd64 arm64
+Codename: stable
+Components: main
+Date: Fri, 01 Jan 2027 23:43:37 +0000
+Label: PentOX
+Origin: PentOX
+Suite: stable
+MD5Sum:
+ 5b2219a9bbaaacf75ca7b3ead339b689             2900 main/binary-amd64/Packages
+ c2aa3c470e6a382e7377e9a83602a353             1519 main/binary-amd64/Packages.gz
+ 5b2219a9bbaaacf75ca7b3ead339b689             2900 main/binary-arm64/Packages
+ c2aa3c470e6a382e7377e9a83602a353             1519 main/binary-arm64/Packages.gz
+SHA1:
+ 23b7dc8ccc3478e13c828ddfc9a70a2fe99d8d29             2900 main/binary-amd64/Packages
+ bc3b1bdd036b8c1d0ef121cbd262da729b660023             1519 main/binary-amd64/Packages.gz
+ 23b7dc8ccc3478e13c828ddfc9a70a2fe99d8d29             2900 main/binary-arm64/Packages
+ bc3b1bdd036b8c1d0ef121cbd262da729b660023             1519 main/binary-arm64/Packages.gz
+SHA256:
+ c2e720cfb1855a835da486d1ea8e5eff3ec0026740db0208258959070fc66629             2900 main/binary-amd64/Packages
+ bae4dde8c3dcfa58d12361bfef65589f31771c5e67ff9e7331c5f0982401ce66             1519 main/binary-amd64/Packages.gz
+ c2e720cfb1855a835da486d1ea8e5eff3ec0026740db0208258959070fc66629             2900 main/binary-arm64/Packages
+ bae4dde8c3dcfa58d12361bfef65589f31771c5e67ff9e7331c5f0982401ce66             1519 main/binary-arm64/Packages.gz
+SHA512:
+ 1d269d83f09056e3511c54f6a9ff21ff4373afe8767ea844d27eaa46d23776185071cc8089a7950687d9b429c9fe15fed30507d637084e4eb76aa59d4ac73355             2900 main/binary-amd64/Packages
+ e467e6ff8329bf3dd398647186350b1bf905fd3b6bc47ea8da58b54b765323686ad87db7dbf811e914c855babc2a6b779daea6905c165ee90b1028c3c42dec9b             1519 main/binary-amd64/Packages.gz
+ 1d269d83f09056e3511c54f6a9ff21ff4373afe8767ea844d27eaa46d23776185071cc8089a7950687d9b429c9fe15fed30507d637084e4eb76aa59d4ac73355             2900 main/binary-arm64/Packages
+ e467e6ff8329bf3dd398647186350b1bf905fd3b6bc47ea8da58b54b765323686ad87db7dbf811e914c855babc2a6b779daea6905c165ee90b1028c3c42dec9b             1519 main/binary-arm64/Packages.gz
