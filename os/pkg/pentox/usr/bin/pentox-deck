@@ -1,0 +1,11 @@
+#!/bin/bash
+# Split-screen workspace: one per engagement. It keeps running until you close it.
+name=$(cat "${PENTOX_HOME:-$HOME/pentox}/.active" 2>/dev/null); name=${name:-pentox}
+if [ -n "${TMUX:-}" ]; then echo "You are already in a deck. Press Ctrl+Space, then d to leave it."; exit 1; fi
+t() { tmux -L pentox -f /usr/share/pentox/tmux.conf "$@"; }
+if ! t has-session -t "=$name" 2>/dev/null; then
+  t new-session -d -s "$name" -n work -x "$(tput cols)" -y "$(tput lines)"
+  t split-window -t "=$name:1" -h -l 38% "pentox home; exec ${SHELL:-/bin/bash}"
+  t select-pane -t "=$name:1.1"
+fi
+exec tmux -L pentox attach-session -t "=$name"

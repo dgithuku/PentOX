@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=dig
+Comment=Asks DNS servers for records
+Exec=xfce4-terminal --title dig -x pentox-tool dig --shell
+Icon=system-search
+Categories=X-PentOX-Recon;

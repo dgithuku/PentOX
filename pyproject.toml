@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pentox"
+version = "0.5.0"
+description = "Pentest engagements with a scope guard, evidence log and client documents"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["python-docx>=1.1", "openpyxl>=3.1"]
+
+[project.scripts]
+pentox = "pentox:main"
+
+[tool.setuptools]
+packages = ["pentox"]
+
+[tool.setuptools.package-data]
+pentox = ["data/*.txt", "data/missions/*.txt"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+extend-include = ["os/pkg/pentox-live/usr/sbin/pentox-install"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP", "C4", "PIE"]
+ignore = ["E501", "E731"]   # the formatter sets line length; short named lambdas are fine here

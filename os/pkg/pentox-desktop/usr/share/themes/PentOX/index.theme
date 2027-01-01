@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=PentOX
+Comment=Deep navy with a teal glow
+
+[X-GNOME-Metatheme]
+GtkTheme=PentOX
+MetacityTheme=PentOX
+IconTheme=Papirus-Dark

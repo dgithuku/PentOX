@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=nbtscan
+Comment=Lists Windows names on a network
+Exec=xfce4-terminal --title nbtscan -x pentox-tool nbtscan --shell
+Icon=system-search
+Categories=X-PentOX-Recon;

@@ -1,0 +1,30 @@
+# Pentest tools. Add or remove lines, then build again.
+# Recon
+nmap
+masscan
+whois
+bind9-dnsutils
+nbtscan
+onesixtyone
+# Web
+whatweb
+ffuf
+gobuster
+sqlmap
+sslscan
+# Windows networks
+smbclient
+ldap-utils
+python3-impacket
+# Passwords
+hydra
+john
+hashcat
+# Traffic
+tshark
+tcpdump
+socat
+netcat-openbsd
+proxychains4
+# Wireless
+aircrack-ng

@@ -1,0 +1,5 @@
+Command=/usr/bin/pentox panel
+UseLabel=0
+Text=
+UpdatePeriod=10000
+Font=Inter Medium 10

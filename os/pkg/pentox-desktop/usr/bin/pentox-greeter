@@ -1,0 +1,3 @@
+#!/bin/sh
+# If our login screen fails, fall back to the standard one so nobody is locked out.
+/usr/bin/python3 /usr/share/pentox/greeter.py || exec /usr/sbin/lightdm-gtk-greeter

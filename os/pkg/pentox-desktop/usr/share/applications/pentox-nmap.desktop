@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=nmap
+Comment=Finds live hosts, open ports and the services behind them
+Exec=xfce4-terminal --title nmap -x pentox-tool nmap --shell
+Icon=system-search
+Categories=X-PentOX-Recon;

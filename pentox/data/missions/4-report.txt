@@ -1,0 +1,31 @@
+title: Finish and report
+level: Everyone
+about: Turn your work into documents a client can act on, then put the data away safely.
+
+step: Check that evidence is unchanged
+why: A report is only as good as its proof. This compares every saved output with its fingerprint.
+run: pentox verify
+
+step: Review each finding
+why: Every finding needs a clear description, a fix and proof. Would someone who was not there understand it?
+run: pentox findings
+
+step: Check for secrets and gaps
+why: Passwords, other clients' names and missing details must not reach the client.
+run: pentox office check
+
+step: Make the report
+why: You get a Word document. Yellow notes mark what only you can write, such as what the risk means for the business.
+run: pentox office report
+
+step: Make the sheet and slides
+why: The sheet lets the client track fixes. The slides are for the closing meeting.
+run: pentox office sheet && pentox office slides
+
+step: Retest the fixes
+why: Once the client has fixed something, run the same test again and update the finding's status.
+run: pentox edit 1 --status fixed
+
+step: Close the engagement
+why: Client data should not stay open on your machine. This locks it in an encrypted archive and can then remove the working copy.
+run: pentox close

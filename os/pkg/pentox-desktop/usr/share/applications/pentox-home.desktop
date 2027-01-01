@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=PentOX Home
+Comment=From scope to report, one step at a time
+Exec=pentox-home
+Icon=pentox
+Categories=X-PentOX-Home;

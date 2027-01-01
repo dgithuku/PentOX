@@ -1,0 +1,21 @@
+
+  As you type
+    Right arrow     Accept the grey suggestion
+    Tab             Complete; move with the arrow keys
+    Up / Down       Earlier commands that start the same way
+    Ctrl+R          Search everything you ever ran
+    Ctrl+T          Pick a file
+
+  PentOX
+    home            Full-screen home: scope, missions, findings, documents
+    deck            Split screen with a live status line
+    hello           The welcome screen
+    pentox-tool     What each tool is for
+
+  In the deck (press Ctrl+Space, let go, then the key)
+    |   -           Split side by side, or top and bottom
+    Arrows          Move between parts       z   Zoom one part
+    c               New tab                  n   Next tab
+    d               Leave it running; 'deck' brings it back
+    The mouse works too: click, drag and scroll.
+

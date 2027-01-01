@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Pent Report
+Comment=Word and PDF report from your findings
+Exec=pentox-home documents
+Icon=x-office-document
+Categories=X-PentOX-Office;

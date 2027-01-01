@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=whois
+Comment=Looks up who registered a domain or address
+Exec=xfce4-terminal --title whois -x pentox-tool whois --shell
+Icon=system-search
+Categories=X-PentOX-Recon;

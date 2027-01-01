@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=aircrack-ng
+Comment=Recovers Wi-Fi keys from a capture; capturing needs a suitable adapter
+Exec=xfce4-terminal --title aircrack-ng -x pentox-tool aircrack-ng --shell
+Icon=network-wireless
+Categories=X-PentOX-Wireless;

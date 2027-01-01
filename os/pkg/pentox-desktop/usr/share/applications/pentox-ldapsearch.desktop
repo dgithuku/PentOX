@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ldapsearch
+Comment=Queries a directory such as Active Directory
+Exec=xfce4-terminal --title ldapsearch -x pentox-tool ldapsearch --shell
+Icon=network-workgroup
+Categories=X-PentOX-Windowsnetworks;

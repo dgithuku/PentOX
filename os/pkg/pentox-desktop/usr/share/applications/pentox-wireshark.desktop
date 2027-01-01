@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=wireshark
+Comment=Captures and inspects network traffic
+Exec=xfce4-terminal --title wireshark -x pentox-tool wireshark --shell
+Icon=network-wired
+Categories=X-PentOX-Traffic;

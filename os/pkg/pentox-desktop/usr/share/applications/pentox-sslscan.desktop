@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=sslscan
+Comment=Checks TLS versions and ciphers for weak settings
+Exec=xfce4-terminal --title sslscan -x pentox-tool sslscan --shell
+Icon=web-browser
+Categories=X-PentOX-Web;

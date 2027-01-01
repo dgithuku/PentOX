@@ -1,0 +1,8 @@
+{
+  "policies": {
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "OfferToSaveLogins": false,
+    "DontCheckDefaultBrowser": true
+  }
+}

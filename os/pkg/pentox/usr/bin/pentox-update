@@ -1,0 +1,57 @@
+#!/bin/bash
+# Update the whole system: PentOX itself, Debian packages and the tools.
+# pentox-update --login   saves the GitHub token that a private PentOX repository needs
+set -e
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+source=/etc/apt/sources.list.d/pentox.sources
+login=/etc/apt/auth.conf.d/pentox.conf
+url=$(sed -n 's/^URIs: *//p' "$source" 2>/dev/null || true)
+
+if [ "${1:-}" = --login ]; then
+  [ -n "$url" ] || { echo "This copy was built without an update address, so there is nothing to sign in to."; exit 1; }
+  echo "Make a token on GitHub: Settings > Developer settings > Fine-grained tokens."
+  echo "Give it only the PentOX repository, and only Contents: Read-only."
+  read -rsp "Paste the token (nothing shows while you paste): " token; echo
+  [[ $token =~ ^[A-Za-z0-9_]+$ ]] || { echo "That does not look like a token. Nothing was saved."; exit 1; }
+  # The token goes in through a pipe, so it never appears in the list of running programs.
+  if ! curl -fsSL -o /dev/null -K - <<< "user = \"$token:x-oauth-basic\"
+url = \"$url/dists/stable/InRelease\""; then
+    echo "GitHub did not accept it, or there is no update yet. Nothing was saved."; exit 1
+  fi
+  (umask 077; printf 'machine %s login %s password x-oauth-basic\n' "${url%/updates}" "$token" > "$login")
+  echo "Saved. Only the administrator can read it. Now run: pentox-update"
+  exit
+fi
+
+if nft list table inet pentox >/dev/null 2>&1; then
+  echo "The firewall guard is on and blocks updates. Run: pentox guard off"; exit 1
+fi
+if [ -d /run/live/medium ]; then
+  echo "This is the live system: updates would be lost at shutdown."
+  echo "Install PentOX first with: sudo pentox-install"; exit 1
+fi
+version() { dpkg-query -W -f '${Version}' pentox; }
+before=$(version)
+note=
+if ! apt-get update; then
+  # One source that cannot be reached must not hold back the others.
+  note="Some update sources could not be reached, so this may not be everything."
+  if [ -n "$url" ] && [ ! -e "$login" ]; then
+    note="$note
+If your PentOX repository is private, sign in once: pentox-update --login"
+  fi
+fi
+apt-get full-upgrade "$@"
+after=$(version)
+if [ "$before" != "$after" ]; then
+  echo
+  echo "PentOX is now version $after"
+  # Show the news for every version since the last one.
+  awk -v old="## $before" '/^## / { show = 1 } $0 == old { exit } show' /usr/share/pentox/news.md
+  echo "Sign out and in again to see changes to the desktop."
+fi
+if [ -z "$url" ]; then
+  echo "Note: this copy was built without an update address, so PentOX's own parts do not update."
+fi
+if [ -n "$note" ]; then echo "$note"; fi
+if [ -e /var/run/reboot-required ]; then echo "Restart to finish the update."; fi

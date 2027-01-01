@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=masscan
+Comment=Very fast port scan of large ranges; keep the rate low
+Exec=xfce4-terminal --title masscan -x pentox-tool masscan --shell
+Icon=system-search
+Categories=X-PentOX-Recon;

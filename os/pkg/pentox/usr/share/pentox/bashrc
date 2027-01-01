@@ -1,0 +1,3 @@
+# Show the active PentOX engagement in the prompt.
+pentox_prompt() { [ -s "${PENTOX_HOME:-$HOME/pentox}/.active" ] && printf '[%s] ' "$(cat "${PENTOX_HOME:-$HOME/pentox}/.active")"; }
+PS1='\[\e[32m\]$(pentox_prompt)\[\e[0m\]\u@\h:\[\e[36m\]\w\[\e[0m\]\$ '

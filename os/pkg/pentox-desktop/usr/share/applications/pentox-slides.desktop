@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Pent Slides
+Comment=PowerPoint slides for the closing meeting
+Exec=pentox-home documents
+Icon=x-office-presentation
+Categories=X-PentOX-Office;

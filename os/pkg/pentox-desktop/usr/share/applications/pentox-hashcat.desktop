@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=hashcat
+Comment=Cracks password hashes offline, best with a graphics card
+Exec=xfce4-terminal --title hashcat -x pentox-tool hashcat --shell
+Icon=dialog-password
+Categories=X-PentOX-Passwords;

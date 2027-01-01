@@ -1,0 +1,45 @@
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN" "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<Menu>
+  <Name>Xfce</Name>
+  <Include><Category>X-PentOX-Home</Category></Include>
+  <Menu>
+    <Name>Pent Office</Name>
+    <Directory>X-PentOX-Office.directory</Directory>
+    <Include>
+      <Category>X-PentOX-Office</Category>
+      <Filename>libreoffice-writer.desktop</Filename>
+      <Filename>libreoffice-calc.desktop</Filename>
+      <Filename>libreoffice-impress.desktop</Filename>
+    </Include>
+  </Menu>
+  <Menu>
+    <Name>1. Recon</Name>
+    <Directory>X-PentOX-Recon.directory</Directory>
+    <Include><Category>X-PentOX-Recon</Category></Include>
+  </Menu>
+  <Menu>
+    <Name>2. Web</Name>
+    <Directory>X-PentOX-Web.directory</Directory>
+    <Include><Category>X-PentOX-Web</Category></Include>
+  </Menu>
+  <Menu>
+    <Name>3. Windows networks</Name>
+    <Directory>X-PentOX-Windowsnetworks.directory</Directory>
+    <Include><Category>X-PentOX-Windowsnetworks</Category></Include>
+  </Menu>
+  <Menu>
+    <Name>4. Passwords</Name>
+    <Directory>X-PentOX-Passwords.directory</Directory>
+    <Include><Category>X-PentOX-Passwords</Category></Include>
+  </Menu>
+  <Menu>
+    <Name>5. Traffic</Name>
+    <Directory>X-PentOX-Traffic.directory</Directory>
+    <Include><Category>X-PentOX-Traffic</Category></Include>
+  </Menu>
+  <Menu>
+    <Name>6. Wireless</Name>
+    <Directory>X-PentOX-Wireless.directory</Directory>
+    <Include><Category>X-PentOX-Wireless</Category></Include>
+  </Menu>
+</Menu>

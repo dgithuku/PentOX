@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=whatweb
+Comment=Identifies the technology behind a website
+Exec=xfce4-terminal --title whatweb -x pentox-tool whatweb --shell
+Icon=web-browser
+Categories=X-PentOX-Web;

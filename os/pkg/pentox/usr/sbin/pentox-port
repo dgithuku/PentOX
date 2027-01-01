@@ -1,0 +1,21 @@
+#!/bin/bash
+# Let other machines reach one port for a while, for example to share a file.
+set -eu
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+number() { [[ ${1:-} =~ ^[0-9]{1,5}$ ]] && [ "$1" -ge 1 ] && [ "$1" -le "$2" ]; }
+case ${1:-list} in
+  open)
+    number "${2:-}" 65535 || { echo "Usage: pentox-port open PORT [MINUTES]"; exit 1; }
+    minutes=${3:-60}
+    number "$minutes" 1440 || { echo "Minutes must be between 1 and 1440"; exit 1; }
+    nft delete element inet pentox_in opened "{ $2 }" 2>/dev/null || true
+    nft add element inet pentox_in opened "{ $2 timeout ${minutes}m }"
+    echo "TCP port $2 is open to the network for $minutes minutes. Close it sooner: pentox-port close $2" ;;
+  close)
+    number "${2:-}" 65535 || { echo "Usage: pentox-port close PORT"; exit 1; }
+    nft delete element inet pentox_in opened "{ $2 }" 2>/dev/null && echo "TCP port $2 is closed" || echo "TCP port $2 was not open" ;;
+  list)
+    open=$(nft list set inet pentox_in opened | grep -oE '[0-9]+ timeout [0-9a-z]+ expires [0-9a-z]+' | sed -E 's/ timeout [^ ]+ expires / closes in /') || true
+    echo "${open:-No ports are open to the network}" ;;
+  *) echo "Usage: pentox-port [list | open PORT [MINUTES] | close PORT]"; exit 1 ;;
+esac

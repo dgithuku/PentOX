@@ -1,0 +1,21 @@
+#!/bin/sh
+# Turn an EMPTY disk into storage that keeps /home between reboots.
+set -eu
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+if [ $# -ne 1 ]; then
+  echo "Usage: pentox-persist /dev/DISK"; lsblk -d -o NAME,SIZE,TYPE,MODEL; exit 1
+fi
+disk=$1
+[ "$(lsblk -dno TYPE "$disk")" = disk ] || { echo "$disk is not a whole disk"; exit 1; }
+if [ -n "$(wipefs -n "$disk")" ] || [ "$(lsblk -no NAME "$disk" | wc -l)" -ne 1 ]; then
+  echo "Refusing: $disk already holds data. Use a new, empty virtual disk."; exit 1
+fi
+printf 'Format %s for PentOX storage? Type yes: ' "$disk"
+read -r answer
+[ "$answer" = yes ] || { echo "Nothing changed"; exit 1; }
+mkfs.ext4 -q -L persistence "$disk"
+dir=$(mktemp -d)
+mount "$disk" "$dir"
+echo "/home union" > "$dir/persistence.conf"
+umount "$dir"; rmdir "$dir"
+echo "Done. Reboot, and files in your home folder will be kept."

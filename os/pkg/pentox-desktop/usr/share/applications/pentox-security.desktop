@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Security check
+Comment=See how well this system is protected
+Exec=pentox-home security
+Icon=security-high
+Categories=X-PentOX-Home;

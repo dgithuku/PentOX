@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=sqlmap
+Comment=Tests a page parameter for SQL injection
+Exec=xfce4-terminal --title sqlmap -x pentox-tool sqlmap --shell
+Icon=web-browser
+Categories=X-PentOX-Web;

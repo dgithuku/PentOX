@@ -1,0 +1,40 @@
+title: Test a web app
+level: Beginner to intermediate
+about: Look at a website the way an attacker would, one careful step at a time.
+
+step: Identify the technology
+why: The server, language and framework decide what to try next.
+run: pentox run whatweb http://TARGET
+
+step: Read the response headers
+why: Headers can reveal versions, and missing ones can leave visitors exposed, for example no Content-Security-Policy.
+run: pentox run curl -sI http://TARGET
+
+step: Check the encryption
+why: Old TLS versions and weak ciphers let others read or change traffic. Skip this if the site has no HTTPS.
+run: pentox run sslscan TARGET
+
+step: See what the site asks robots to ignore
+why: robots.txt often names the pages that the owner did not want found.
+run: pentox run curl -s http://TARGET/robots.txt
+
+step: Look for hidden pages
+why: Backups, admin panels and test pages are often left without a link. This tries a short list of common names; larger lists find more.
+run: pentox run ffuf -w WORDS -u http://TARGET/FUZZ -mc 200,204,301,302,401,403
+
+step: Test the login by hand
+why: In the browser, check for default passwords, whether the error says which part was wrong, and whether repeated failures are slowed down. Agree on a test account first so that you lock nobody out.
+
+step: Check access between users
+why: Sign in as one user and open another user's page by changing the number or name in the address. Broken access control is among the most common serious web flaws, and scanners rarely find it.
+
+step: Test one input for SQL injection
+why: If the site pastes your input into a database query, you could read the whole database. Put a real page and parameter in place of the example. On a live client system, ask first.
+run: pentox run sqlmap -u "http://TARGET/item?id=1" --batch
+
+step: Test one input for script injection
+why: Type a harmless marker such as <b>test</b> in a search or comment box. If it shows up bold, the site may also run scripts that you enter.
+
+step: Record your findings
+why: Say what you did, what happened and what an attacker could do with it. Point to the run that proves it.
+run: pentox finding "Admin page open to everyone" -s high --target TARGET --run 1

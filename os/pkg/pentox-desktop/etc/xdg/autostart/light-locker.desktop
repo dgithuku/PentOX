@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Screen lock
+Comment=PentOX starts this itself
+Exec=true
+Hidden=true

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=gobuster
+Comment=Finds hidden folders and subdomains
+Exec=xfce4-terminal --title gobuster -x pentox-tool gobuster --shell
+Icon=web-browser
+Categories=X-PentOX-Web;

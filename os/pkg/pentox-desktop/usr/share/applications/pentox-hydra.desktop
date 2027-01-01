@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=hydra
+Comment=Tests logins on a live service; can lock accounts
+Exec=xfce4-terminal --title hydra -x pentox-tool hydra --shell
+Icon=dialog-password
+Categories=X-PentOX-Passwords;

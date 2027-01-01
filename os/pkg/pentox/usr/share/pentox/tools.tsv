@@ -1,0 +1,24 @@
+# name	phase	what it does	example
+nmap	Recon	Finds live hosts, open ports and the services behind them	pentox run nmap -sV TARGET
+masscan	Recon	Very fast port scan of large ranges; keep the rate low	pentox run sudo masscan -p80,443 --rate 500 TARGET
+whois	Recon	Looks up who registered a domain or address	whois example.com
+dig	Recon	Asks DNS servers for records	dig example.com ANY
+nbtscan	Recon	Lists Windows names on a network	pentox run nbtscan TARGET
+onesixtyone	Recon	Tries common SNMP passwords	pentox run onesixtyone TARGET public
+whatweb	Web	Identifies the technology behind a website	pentox run whatweb http://TARGET
+ffuf	Web	Finds hidden pages and folders from a word list	pentox run ffuf -w words.txt -u http://TARGET/FUZZ
+gobuster	Web	Finds hidden folders and subdomains	pentox run gobuster dir -w words.txt -u http://TARGET
+sqlmap	Web	Tests a page parameter for SQL injection	pentox run sqlmap -u "http://TARGET/item?id=1" --batch
+sslscan	Web	Checks TLS versions and ciphers for weak settings	pentox run sslscan TARGET
+smbclient	Windows networks	Lists and opens Windows shared folders	pentox run smbclient -N -L //TARGET
+ldapsearch	Windows networks	Queries a directory such as Active Directory	pentox run ldapsearch -x -H ldap://TARGET -s base
+hydra	Passwords	Tests logins on a live service; can lock accounts	pentox run hydra -l admin -P words.txt ssh://TARGET
+john	Passwords	Cracks password hashes offline	pentox run --local john --wordlist=words.txt hashes.txt
+hashcat	Passwords	Cracks password hashes offline, best with a graphics card	pentox run --local hashcat -m 0 hashes.txt words.txt
+wireshark	Traffic	Captures and inspects network traffic	sudo wireshark
+tshark	Traffic	Wireshark for the terminal	pentox run sudo tshark -c 100 host TARGET
+tcpdump	Traffic	Captures traffic in the terminal	pentox run sudo tcpdump -c 100 host TARGET
+socat	Traffic	Connects two data streams, such as a port and a program	pentox run socat - TCP:TARGET:80
+nc	Traffic	Opens or listens on a raw connection	pentox run nc -v TARGET 80
+proxychains4	Traffic	Sends another tool through a proxy	pentox run proxychains4 nmap -sT TARGET
+aircrack-ng	Wireless	Recovers Wi-Fi keys from a capture; capturing needs a suitable adapter	pentox run --local aircrack-ng -w words.txt capture.pcap

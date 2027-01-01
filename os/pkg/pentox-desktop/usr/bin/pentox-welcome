@@ -1,0 +1,19 @@
+#!/bin/sh
+# At login: wallpaper on screens that have none yet, effects, screen lock, then PentOX Home.
+mark="$HOME/.config/pentox"
+mkdir -p "$mark"
+xrandr --listactivemonitors | awk 'NR > 1 { print $NF }' | while read -r m; do
+  [ -e "$mark/wallpaper-$m" ] && continue
+  base="/backdrop/screen0/monitor$m/workspace0"
+  xfconf-query -c xfce4-desktop -p "$base/last-image" -n -t string -s /usr/share/backgrounds/pentox.png &&
+    xfconf-query -c xfce4-desktop -p "$base/image-style" -n -t int -s 5 &&
+    : > "$mark/wallpaper-$m"
+done
+# To turn the effects off: touch ~/.config/pentox/no-effects
+[ -e "$mark/no-effects" ] || picom --config /etc/xdg/pentox/picom.conf &
+# Lock after 10 minutes without use, and before sleep. Not on the live system, whose password is public.
+if [ ! -d /run/live/medium ]; then
+  xset s 600 600
+  light-locker --lock-after-screensaver=5 --lock-on-suspend --no-late-locking &
+fi
+exec pentox-home --login

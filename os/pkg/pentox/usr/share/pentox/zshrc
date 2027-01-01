@@ -1,0 +1,106 @@
+# PentOX shell. Change things in your own ~/.zshrc, below the line that loads this file.
+[[ -o interactive ]] || return
+zmodload zsh/datetime
+setopt auto_cd interactive_comments no_beep prompt_subst
+setopt share_history hist_ignore_all_dups hist_ignore_space hist_reduce_blanks extended_history
+HISTFILE=~/.zsh_history HISTSIZE=50000 SAVEHIST=50000   # start a command with a space to keep it out of history
+
+# PentOX colours on a plain console
+[[ ${LC_ALL:-${LC_CTYPE:-$LANG}} == *(UTF|utf)* ]] && PENTOX_PLAIN= || PENTOX_PLAIN=1
+if [[ $TERM == linux ]]; then
+  for c in 00a141c 1f98080 24ade80 3fbbf24 460a5fa 5c084fc 62dd4bf 7cfe3e5 84b6570 9fca5a5 A86efac Bfde047 C93c5fd Dd8b4fe E5eead4 Fffffff; do
+    printf '\e]P%s' $c
+  done
+  PENTOX_PLAIN=1
+  export PENTOX_CONSOLE=1   # also true inside a deck that was started here
+fi
+[[ -n $PENTOX_CONSOLE ]] && PENTOX_PLAIN=1
+if [[ -n $PENTOX_PLAIN ]]; then
+  PENTOX_ARROW='>' PENTOX_TOP='+-' PENTOX_LOW='+-' PENTOX_DOT='|'
+else
+  PENTOX_ARROW='❯' PENTOX_TOP='╭─' PENTOX_LOW='╰─' PENTOX_DOT='·'
+fi
+
+# Completion: press Tab, then move with the arrow keys
+autoload -Uz compinit add-zsh-hook && compinit -d ~/.cache/zcompdump 2>/dev/null || compinit
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}' 'r:|[._-]=* r:|=*'
+zstyle ':completion:*' group-name ''
+zstyle ':completion:*:descriptions' format '%F{cyan}%d%f'
+zstyle ':completion:*' list-colors ''
+_pentox() {
+  local -a names
+  if (( CURRENT == 2 )); then
+    names=(${(f)"$(pentox --help 2>/dev/null | sed -nE 's/^    ([a-z]+) +(.+)$/\1:\2/p')"})
+    _describe 'command' names
+  elif [[ $words[2] == use || $words[2] == close ]]; then
+    names=(${PENTOX_HOME:-~/pentox}/*/pentox.db(N:h:t)); _describe 'engagement' names
+  elif [[ $words[2] == run ]]; then
+    shift 2 words; (( CURRENT -= 2 )); _normal
+  else
+    _files
+  fi
+}
+compdef _pentox pentox
+
+# Keys: arrows search history for what you have typed; Ctrl+arrows jump by word
+bindkey -e
+autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+zle -N up-line-or-beginning-search; zle -N down-line-or-beginning-search
+bindkey '^[[A' up-line-or-beginning-search '^[OA' up-line-or-beginning-search
+bindkey '^[[B' down-line-or-beginning-search '^[OB' down-line-or-beginning-search
+bindkey '^[[1;5C' forward-word '^[[1;5D' backward-word '^[[H' beginning-of-line '^[[F' end-of-line '^[[1~' beginning-of-line '^[[4~' end-of-line '^[[3~' delete-char
+
+# Ctrl+R: search all history. Ctrl+T: pick a file.
+export FZF_DEFAULT_OPTS='--height 45% --layout reverse --border --color bg+:#113f45,fg+:#ffffff,hl:#2dd4bf,hl+:#2dd4bf,pointer:#fbbf24,border:#1d6a70,prompt:#2dd4bf'
+for f in /usr/share/doc/fzf/examples/{key-bindings,completion}.zsh; do [[ -r $f ]] && source $f; done
+
+# Shortcuts
+(( $+commands[eza] )) && alias ls='eza --group-directories-first' ll='eza -l --git --group-directories-first' la='eza -la --git --group-directories-first' tree='eza --tree'
+(( $+commands[batcat] )) && alias bat='batcat --paging=never'
+alias grep='grep --color=auto' ip='ip -color=auto' ..='cd ..' ...='cd ../..'
+alias home='pentox home' deck='pentox-deck' hello='pentox hello' px='pentox'
+keys() { cat /usr/share/pentox/keys.txt; }
+
+# Prompt: who and where on top, engagement and firewall beside it, then the arrow
+typeset -g PENTOX_LINE= PENTOX_NEXT=0 PENTOX_STARTED=
+PENTOX_CACHE=${XDG_RUNTIME_DIR:-$HOME/.cache}/pentox-line
+pentox_start() { PENTOX_STARTED=$EPOCHREALTIME; }
+pentox_prompt() {
+  local code=$? took= branch= line= parts
+  [[ $TERM != linux ]] && print -Pn '\e]0;%~\a'
+  if [[ -n $PENTOX_STARTED ]]; then
+    local -F s=$(( EPOCHREALTIME - PENTOX_STARTED ))
+    (( s >= 3 )) && took=" %F{yellow}$(printf '%.0fs' $s)%f"
+  fi
+  PENTOX_STARTED=
+  [[ -d .git || -n $(command git rev-parse --git-dir 2>/dev/null) ]] && branch=" $PENTOX_DOT %F{magenta}$(command git branch --show-current 2>/dev/null)%f"
+  if [[ -s ${PENTOX_HOME:-~/pentox}/.active ]]; then
+    # Reading the firewall takes a moment, so it happens in the background.
+    if (( EPOCHSECONDS >= PENTOX_NEXT )); then
+      PENTOX_NEXT=$(( EPOCHSECONDS + 5 ))
+      ( umask 077; pentox line > $PENTOX_CACHE.$$ 2>/dev/null && mv -f $PENTOX_CACHE.$$ $PENTOX_CACHE ) &!
+    fi
+    [[ -r $PENTOX_CACHE ]] && parts=("${(@s:|:)$(<$PENTOX_CACHE)}")
+    local name=$(<${PENTOX_HOME:-~/pentox}/.active) colour=yellow state="checking firewall"
+    if [[ ${parts[1]} == $name ]]; then
+      state=${parts[3]}
+      case $state in *' on') colour=green ;; *OUT*|*ENDED*) colour=red ;; esac
+    fi
+    line=" $PENTOX_DOT %F{cyan}${name//\%/%%}%f %F{$colour}$state%f"
+  fi
+  PROMPT=$'\n'"%F{8}$PENTOX_TOP%f %B%F{cyan}%n%f%b%F{8}@%f%m $PENTOX_DOT %F{blue}%~%f$branch$line"$'\n'"%F{8}$PENTOX_LOW%f%(?.%F{cyan}.%F{red})$PENTOX_ARROW%f "
+  RPROMPT="%(?..%F{red}failed %?%f)$took"
+  (( code )) ; return 0
+}
+add-zsh-hook preexec pentox_start
+add-zsh-hook precmd pentox_prompt
+
+# Suggestions in grey as you type: press the right arrow to accept
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
+[[ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] && source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+# Commands turn green when they exist and red when they do not. This must load last.
+[[ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] && source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+
+[[ -o login && -z $TMUX ]] && pentox hello 2>/dev/null
+true

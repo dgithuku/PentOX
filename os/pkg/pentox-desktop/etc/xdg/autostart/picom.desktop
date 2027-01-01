@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Effects
+Comment=PentOX starts this itself
+Exec=true
+Hidden=true

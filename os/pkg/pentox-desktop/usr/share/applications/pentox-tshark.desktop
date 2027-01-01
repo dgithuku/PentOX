@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=tshark
+Comment=Wireshark for the terminal
+Exec=xfce4-terminal --title tshark -x pentox-tool tshark --shell
+Icon=network-wired
+Categories=X-PentOX-Traffic;

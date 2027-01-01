@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=nc
+Comment=Opens or listens on a raw connection
+Exec=xfce4-terminal --title nc -x pentox-tool nc --shell
+Icon=network-wired
+Categories=X-PentOX-Traffic;

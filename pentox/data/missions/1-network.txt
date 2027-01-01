@@ -1,0 +1,38 @@
+title: Map a network
+level: Beginner
+about: Find what is running on machines you are allowed to test, and record your first finding.
+
+step: Check what you may test
+why: Testing anything outside the agreed scope can break the law and someone's systems. Read the list before every session.
+run: pentox scope list
+
+step: Turn on the firewall guard
+why: If you mistype an address, the guard stops the traffic from leaving your machine.
+run: pentox guard on
+
+step: Find live hosts
+why: There is no point scanning empty addresses. This asks each one whether anybody is home. Some machines ignore the question, so a quiet address is not proof that it is unused.
+run: pentox run nmap -sn SCOPE
+
+step: Find open ports
+why: An open port is a door with a program behind it. This checks the 1,000 most common ones.
+run: pentox run nmap TARGET
+
+step: Identify the services
+why: Knowing the exact program and version tells you which known weaknesses could apply. This also runs nmap's default checks.
+run: pentox run nmap -sV -sC TARGET
+
+step: Check every port
+why: Administrators sometimes move services to unusual ports. The common list would miss them. This one is slow.
+run: pentox run nmap -p- TARGET
+
+step: Look up each version
+why: Search the product name and version in the vendor's security notices and the NVD database. Confirm that the weakness really applies before you report it: a version number alone can mislead, because Linux vendors fix bugs without changing it.
+
+step: Record a finding
+why: Write it down while it is fresh, and point to the run that proves it. Replace the example text and the run number.
+run: pentox finding "Telnet is enabled" -s high --target TARGET --run 1
+
+step: Save what you learned
+why: Lessons go into your lab write-up. They are also good interview material.
+run: pentox note --lesson "What surprised me was ..."

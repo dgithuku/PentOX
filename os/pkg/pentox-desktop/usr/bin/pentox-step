@@ -1,0 +1,12 @@
+#!/bin/bash
+# Show a command, let the user change it, then run it.
+command=$1
+case $command in "pentox "*|pentox-*|"sudo pentox-"*) ;; *) echo "  This is not a PentOX command, so read it before you run it." ;; esac
+echo
+echo "  Press Enter to run this, or change it first. Ctrl+C cancels."
+echo
+read -e -r -p "> " -i "$command" command || exit 1
+history -s -- "$command"
+eval "$command"
+echo
+exec bash

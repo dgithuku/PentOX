@@ -1,0 +1,521 @@
+#!/usr/bin/env python3
+"""Install PentOX from the live system onto a whole disk.
+
+Asks everything first and changes nothing until the final confirmation.
+For automated installs: pentox-install --answers FILE (JSON with the keys of ANSWERS).
+"""
+
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import zoneinfo
+from pathlib import Path
+
+SOURCE = Path("/run/live/rootfs/filesystem.squashfs")
+LOG = Path("/var/log/pentox-install.log")
+MIN_DISK = 16 * 10**9
+KEYBOARDS = {
+    "us": "English (US)",
+    "gb": "English (UK)",
+    "de": "German",
+    "fr": "French",
+    "es": "Spanish",
+    "pt": "Portuguese",
+    "br": "Portuguese (Brazil)",
+    "it": "Italian",
+    "nl": "Dutch",
+    "se": "Swedish",
+    "no": "Norwegian",
+    "dk": "Danish",
+    "fi": "Finnish",
+    "pl": "Polish",
+    "tr": "Turkish",
+    "ara": "Arabic",
+    "ru": "Russian",
+    "in": "Indian",
+    "jp": "Japanese",
+    "ke": "Kenyan (Swahili)",
+}
+ANSWERS = (
+    "keyboard",
+    "timezone",
+    "clock",
+    "fullname",
+    "username",
+    "password",
+    "hostname",
+    "interface",
+    "disk",
+    "encrypt",
+    "passphrase",
+)
+
+
+# Dark dialogs in PentOX colours.
+os.environ.setdefault(
+    "NEWT_COLORS",
+    "root=white,black border=cyan,black window=white,black shadow=black,black "
+    "title=brightcyan,black textbox=white,black label=white,black button=black,cyan "
+    "compactbutton=white,black actbutton=black,cyan entry=white,blue disentry=gray,black "
+    "listbox=white,black actlistbox=black,cyan sellistbox=white,black actsellistbox=black,cyan "
+    "roottext=cyan,black",
+)
+
+
+class Cancelled(Exception):
+    pass
+
+
+# ---------------------------------------------------------------- questions
+
+
+def dialog(*args, height=0, width=72, default_no=False):
+    cmd = [
+        "whiptail",
+        "--title",
+        "Install PentOX",
+        "--backtitle",
+        "PentOX",
+        *(["--defaultno"] if default_no else []),
+        *args[:1],
+        "--",
+        *args[1:2],
+        str(height),
+        str(width),
+        *args[2:],
+    ]
+    done = subprocess.run(cmd, stderr=subprocess.PIPE, text=True)
+    if done.returncode not in (0, 1):
+        raise Cancelled
+    return done.returncode == 0, done.stderr
+
+
+def ask(kind, text, *rest, **kw):
+    ok, answer = dialog(kind, text, *rest, **kw)
+    if not ok:
+        raise Cancelled
+    return answer
+
+
+def message(text):
+    dialog("--msgbox", text)
+
+
+def yes_no(text):
+    return dialog("--yesno", text)[0]
+
+
+def choose(text, items, default=None):
+    """items: list of (key, description). Returns the chosen key."""
+    if default:
+        items = sorted(items, key=lambda i: i[0] != default)
+    rows = min(len(items), 12)
+    flat = [x for item in items for x in item]
+    return ask("--menu", text, str(rows), *flat, height=rows + 9)
+
+
+def ask_until(kind, text, check, default=""):
+    while True:
+        value = ask(kind, text, default)
+        problem = check(value)
+        if not problem:
+            return value
+        message(problem)
+
+
+def ask_secret(what, check):
+    while True:
+        first = ask("--passwordbox", what, "")
+        problem = check(first)
+        if not problem and ask("--passwordbox", "Type it again to confirm.", "") != first:
+            problem = "The two entries were different. Please try again."
+        if not problem:
+            return first
+        message(problem)
+
+
+# --------------------------------------------------------------- validation
+
+
+def check_user(name):
+    if not re.fullmatch(r"[a-z][a-z0-9_-]{0,30}", name):
+        return "Use lowercase letters, digits, - and _, starting with a letter."
+    taken = {line.split(":")[0] for line in (SOURCE / "etc/passwd").read_text().splitlines()}
+    groups = {line.split(":")[0] for line in (SOURCE / "etc/group").read_text().splitlines()}
+    return f"'{name}' is reserved by the system. Choose another." if name in taken | groups else None
+
+
+def check_fullname(name):
+    return (
+        "Enter a name without : , or control characters."
+        if not name.strip() or re.search(r"[:,\x00-\x1f]", name)
+        else None
+    )
+
+
+def check_password(p):
+    return "Use at least 8 characters." if len(p) < 8 else None
+
+
+def check_hostname(h):
+    ok = re.fullmatch(r"[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?", h)
+    return None if ok else "Use lowercase letters, digits and -, up to 63 characters."
+
+
+def check_clock(value):
+    if value == "auto":
+        return None
+    try:
+        dt.datetime.strptime(value, "%Y-%m-%d %H:%M")
+    except ValueError:
+        return "Use the form 2027-01-31 18:45."
+    return None
+
+
+def disks():
+    """Whole disks that are big enough and not in use by the live system."""
+    out = subprocess.run(
+        ["lsblk", "-J", "-b", "-o", "PATH,SIZE,TYPE,RO,MODEL,MOUNTPOINTS"], check=True, capture_output=True, text=True
+    ).stdout
+    found = {}
+
+    def in_use(node):
+        return any(node.get("mountpoints") or []) or any(in_use(c) for c in node.get("children", []))
+
+    for d in json.loads(out)["blockdevices"]:
+        if d["type"] == "disk" and not d["ro"] and int(d["size"]) >= MIN_DISK and not in_use(d):
+            has_data = " - HAS DATA" if d.get("children") or signatures(d["path"]) else " - empty"
+            found[d["path"]] = f"{int(d['size']) / 10**9:.0f} GB {(d['model'] or '').strip()}{has_data}"
+    return found
+
+
+def signatures(path):
+    return subprocess.run(["wipefs", "-n", path], capture_output=True, text=True).stdout.strip()
+
+
+def validate(a):
+    zones = zoneinfo.available_timezones()
+    checks = [
+        (a["keyboard"] in KEYBOARDS, "unknown keyboard"),
+        (a["timezone"] in zones, "unknown timezone"),
+        (not check_clock(a["clock"]), "bad clock"),
+        (not check_fullname(a["fullname"]), "bad full name"),
+        (not check_user(a["username"]), "bad user name"),
+        (not check_password(a["password"]), "password too short"),
+        (not check_hostname(a["hostname"]), "bad computer name"),
+        (a["interface"] in ("desktop", "cli"), "interface must be desktop or cli"),
+        (a["disk"] in disks(), "disk missing, too small or in use"),
+        (isinstance(a["encrypt"], bool), "encrypt must be true or false"),
+        (not a["encrypt"] or not check_password(a["passphrase"]), "passphrase too short"),
+    ]
+    for ok, problem in checks:
+        if not ok:
+            raise SystemExit(f"Cannot install: {problem}")
+
+
+def interview():
+    a = {}
+    message(
+        "This installs PentOX on a disk of this computer.\n\nNothing is changed until you confirm at the end. "
+        "Press Esc at any time to stop."
+    )
+    a["keyboard"] = choose("Keyboard layout", list(KEYBOARDS.items()), "us")
+    subprocess.run(
+        ["setupcon", "--force"],
+        env={**os.environ, "XKBLAYOUT": a["keyboard"]},
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+    regions = {}
+    for z in zoneinfo.available_timezones():
+        region, _, city = z.partition("/")
+        if city and region in (
+            "Africa",
+            "America",
+            "Antarctica",
+            "Arctic",
+            "Asia",
+            "Atlantic",
+            "Australia",
+            "Europe",
+            "Indian",
+            "Pacific",
+        ):
+            regions.setdefault(region, []).append(city)
+    region = choose("Which region are you in?", [(r, "") for r in sorted(regions)] + [("UTC", "No local timezone")])
+    a["timezone"] = (
+        "UTC"
+        if region == "UTC"
+        else region + "/" + choose("Nearest city in your timezone", [(c, "") for c in sorted(regions[region])])
+    )
+    os.environ["TZ"] = a["timezone"]
+    time.tzset()
+    if yes_no(
+        f"The clock shows {time.strftime('%A %d %B %Y, %H:%M')} in {a['timezone']}.\n\n"
+        "Is that right? Choosing Yes also keeps it correct over the internet."
+    ):
+        a["clock"] = "auto"
+    else:
+        a["clock"] = ask_until(
+            "--inputbox", "Date and time, as YYYY-MM-DD HH:MM", check_clock, time.strftime("%Y-%m-%d %H:%M")
+        )
+
+    a["fullname"] = ask_until("--inputbox", "Your full name, shown on the login screen", check_fullname)
+    guess = re.sub(r"[^a-z0-9]", "", a["fullname"].split()[0].lower())
+    a["username"] = ask_until("--inputbox", "User name", check_user, guess)
+    a["password"] = ask_secret("Password for " + a["username"] + " (at least 8 characters)", check_password)
+    a["hostname"] = ask_until("--inputbox", "Name of this computer", check_hostname, "pentox")
+    a["interface"] = choose(
+        "How do you want to use PentOX?",
+        [("desktop", "Windows, menus and a login screen"), ("cli", "Command line only: smaller and lighter")],
+    )
+
+    found = disks()
+    if not found:
+        raise SystemExit("No free disk of at least 16 GB was found.")
+    a["disk"] = choose("Which disk should PentOX use? ALL of it will be erased.", list(found.items()))
+    a["encrypt"] = yes_no(
+        "Encrypt the disk?\n\nRecommended: it protects client data if the computer is lost. "
+        "You type a passphrase at every start. If you forget it, the data cannot be recovered."
+    )
+    a["passphrase"] = ask_secret("Disk passphrase (at least 8 characters)", check_password) if a["encrypt"] else ""
+
+    ok, _ = dialog(
+        "--yesno",
+        f"""Ready to install.
+
+User:       {a["fullname"]} ({a["username"]})
+Computer:   {a["hostname"]}
+Timezone:   {a["timezone"]}
+Interface:  {"Desktop" if a["interface"] == "desktop" else "Command line only"}
+Encryption: {"Yes" if a["encrypt"] else "No"}
+Disk:       {a["disk"]}  {found[a["disk"]]}
+
+EVERYTHING ON {a["disk"]} WILL BE ERASED. This cannot be undone.
+
+Erase the disk and install PentOX?""",
+        height=20,
+        default_no=True,
+    )
+    if not ok:
+        raise Cancelled
+    return a
+
+
+# ------------------------------------------------------------- installation
+
+
+def run(*cmd, stdin=None, check=True):
+    with open(LOG, "a") as log:
+        log.write("+ " + " ".join(cmd) + "\n")
+        log.flush()
+        done = subprocess.run(cmd, input=stdin, text=True, stdout=log, stderr=log)
+    if check and done.returncode:
+        raise RuntimeError(f"{cmd[0]} failed")
+
+
+def uuid(dev):
+    return subprocess.run(
+        ["blkid", "-s", "UUID", "-o", "value", dev], check=True, capture_output=True, text=True
+    ).stdout.strip()
+
+
+def step(text):
+    print(f"==> {text}", flush=True)
+
+
+def install(a):
+    LOG.write_text("")
+    LOG.chmod(0o600)
+    arch = subprocess.run(["dpkg", "--print-architecture"], check=True, capture_output=True, text=True).stdout.strip()
+    disk = a["disk"]
+    part = lambda n: f"{disk}{'p' if disk[-1].isdigit() else ''}{n}"
+    root = Path(tempfile.mkdtemp(prefix="pentox-"))
+    mounted, opened = [], False
+
+    def mount(*args):
+        run("mount", *args)
+        mounted.append(args[-1])
+
+    def chroot(*cmd, **kw):
+        run("chroot", str(root), "env", "DEBIAN_FRONTEND=noninteractive", "LC_ALL=C.UTF-8", "TZ=", *cmd, **kw)
+
+    try:
+        step("Setting the clock")
+        if a["clock"] != "auto":
+            run("systemctl", "stop", "systemd-timesyncd", check=False)
+            run("env", f"TZ={a['timezone']}", "date", "-s", a["clock"])
+        run("hwclock", "--systohc", "--utc", check=False)
+
+        step(f"Preparing {disk}")
+        run("wipefs", "-a", disk)
+        run(
+            "sfdisk",
+            "--wipe",
+            "always",
+            "--wipe-partitions",
+            "always",
+            disk,
+            stdin="""label: gpt
+size=1MiB, type=21686148-6449-6E6F-744E-656564454649
+size=512MiB, type=C12A7328-F81F-11D2-BA4B-00A0C93EC93B
+size=1GiB, type=0FC63DAF-8483-4772-8E79-3D69D8477DE4
+type=0FC63DAF-8483-4772-8E79-3D69D8477DE4
+""",
+        )
+        run("udevadm", "settle")
+        rootdev = part(4)
+        if a["encrypt"]:
+            step("Encrypting")
+            run(
+                "cryptsetup",
+                "luksFormat",
+                "--type",
+                "luks2",
+                "--batch-mode",
+                "--key-file",
+                "-",
+                part(4),
+                stdin=a["passphrase"],
+            )
+            run("cryptsetup", "open", "--key-file", "-", part(4), "pentox_crypt", stdin=a["passphrase"])
+            opened = True
+            rootdev = "/dev/mapper/pentox_crypt"
+        run("mkfs.vfat", "-F", "32", "-n", "PENTOX_EFI", part(2))
+        run("mkfs.ext4", "-q", "-F", "-L", "pentox-boot", part(3))
+        run("mkfs.ext4", "-q", "-F", "-L", "pentox-root", rootdev)
+        run("udevadm", "settle")
+        mount(rootdev, str(root))
+
+        step("Copying the system (this takes a few minutes)")
+        (root / "boot").mkdir()
+        mount(part(3), str(root / "boot"))
+        run("cp", "-ax", f"{SOURCE}/.", str(root))
+        (root / "boot/efi").mkdir(exist_ok=True)
+        mount(part(2), str(root / "boot/efi"))
+        for fs in ("proc", "sysfs"):
+            mount("-t", fs, fs, str(root / fs.replace("fs", "")))
+        mount("--bind", "/dev", str(root / "dev"))
+        mount("--bind", "/dev/pts", str(root / "dev/pts"))
+        mount("-t", "tmpfs", "tmpfs", str(root / "run"))
+
+        step("Applying your settings")
+        etc = root / "etc"
+        (etc / "fstab").write_text(
+            f"UUID={uuid(rootdev)} / ext4 errors=remount-ro 0 1\n"
+            f"UUID={uuid(part(3))} /boot ext4 defaults 0 2\n"
+            f"UUID={uuid(part(2))} /boot/efi vfat umask=0077 0 1\n"
+        )
+        if a["encrypt"]:
+            (etc / "crypttab").write_text(f"pentox_crypt UUID={uuid(part(4))} none luks,discard\n")
+        (etc / "hostname").write_text(a["hostname"] + "\n")
+        (etc / "hosts").write_text(f"127.0.0.1 localhost\n127.0.1.1 {a['hostname']}\n::1 localhost ip6-localhost\n")
+        (etc / "timezone").write_text(a["timezone"] + "\n")
+        (etc / "localtime").unlink(missing_ok=True)
+        (etc / "localtime").symlink_to(f"/usr/share/zoneinfo/{a['timezone']}")
+        (etc / "default/locale").write_text("LANG=C.UTF-8\n")
+        (etc / "default/keyboard").write_text(
+            f'XKBMODEL="pc105"\nXKBLAYOUT="{a["keyboard"]}"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKSPACE="guess"\n'
+        )
+        chroot("systemctl", "enable" if a["clock"] == "auto" else "disable", "systemd-timesyncd", check=False)
+        have = {line.split(":")[0] for line in (etc / "group").read_text().splitlines()}
+        groups = [g for g in ("sudo", "netdev", "audio", "video", "plugdev", "wireshark") if g in have]
+        chroot(
+            "useradd",
+            "--create-home",
+            "-K",
+            "HOME_MODE=0700",
+            "--shell",
+            "/usr/bin/zsh",
+            "--comment",
+            a["fullname"],
+            "--groups",
+            ",".join(groups),
+            a["username"],
+        )
+        chroot("chpasswd", stdin=f"{a['username']}:{a['password']}\n")
+
+        step("Removing what only the live system needs")
+        live = [
+            p
+            for p in (
+                "pentox-live",
+                "live-boot",
+                "live-boot-initramfs-tools",
+                "live-config",
+                "live-config-systemd",
+                "live-tools",
+                "user-setup",
+            )
+            if (root / f"var/lib/dpkg/info/{p}.list").exists()
+        ]
+        chroot("apt-get", "purge", "-y", *live)
+        if a["interface"] == "cli":
+            step("Removing the desktop")
+            chroot("apt-get", "purge", "-y", "pentox-desktop")
+            chroot("apt-get", "autoremove", "--purge", "-y", "-o", "APT::AutoRemove::RecommendsImportant=false")
+            chroot("systemctl", "set-default", "multi-user.target")
+
+        step("Installing the boot loader")
+        chroot("update-initramfs", "-u", "-k", "all")
+        if arch == "amd64":
+            chroot("grub-install", "--target=i386-pc", disk)
+        target = {"amd64": "x86_64-efi", "arm64": "arm64-efi"}[arch]
+        chroot("grub-install", f"--target={target}", "--efi-directory=/boot/efi", "--removable", "--no-nvram")
+        chroot("update-grub")
+        menu = (root / "boot/grub/grub.cfg").read_text()
+        if f"root=UUID={uuid(rootdev)}" not in menu and "root=/dev/mapper/pentox_crypt" not in menu:
+            raise RuntimeError("the boot menu does not point to the new disk")
+        run("sync")
+    finally:
+        for m in reversed(mounted):
+            run("umount", m, check=False)
+        if opened:
+            run("cryptsetup", "close", "pentox_crypt", check=False)
+
+
+def main():
+    if os.geteuid():
+        os.execvp("sudo", ["sudo", *sys.argv])
+    if not SOURCE.is_dir():
+        raise SystemExit("Start this computer from the PentOX image first.")
+    automatic = len(sys.argv) == 3 and sys.argv[1] == "--answers"
+    if len(sys.argv) > 1 and not automatic:
+        raise SystemExit("Usage: pentox-install [--answers FILE]")
+    try:
+        if automatic:
+            a = json.loads(Path(sys.argv[2]).read_text())
+            missing = [k for k in ANSWERS if k not in a]
+            if missing:
+                raise SystemExit("Missing answers: " + ", ".join(missing))
+        else:
+            a = interview()
+        validate(a)
+        if not automatic:
+            subprocess.run(["clear"])
+        install(a)
+    except Cancelled:
+        print("Stopped. Nothing was changed.")
+        return 1
+    except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
+        print(
+            f"\nThe installation did not finish: {e}\nDetails are in {LOG}. "
+            "The disk may be partly written; you can run pentox-install again."
+        )
+        return 2
+    print("\nPentOX is installed.")
+    if not automatic and yes_no(
+        "PentOX is installed.\n\nRemove the installation disc when the screen goes dark.\n\nRestart now?"
+    ):
+        subprocess.run(["systemctl", "reboot"])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

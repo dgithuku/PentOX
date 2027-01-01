@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Pent Sheet
+Comment=Excel tracker for fixes
+Exec=pentox-home documents
+Icon=x-office-spreadsheet
+Categories=X-PentOX-Office;

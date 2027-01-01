@@ -1,0 +1,39 @@
+# The system itself, with or without a desktop.
+sudo
+network-manager
+nftables
+openvpn
+open-vm-tools
+systemd-timesyncd
+tzdata
+keyboard-configuration
+console-setup
+cryptsetup
+cryptsetup-initramfs
+dosfstools
+fdisk
+util-linux-extra
+grub2-common
+efibootmgr
+curl
+git
+vim-tiny
+less
+man-db
+python3
+# Security
+apparmor
+unattended-upgrades
+# Command line
+zsh
+zsh-autosuggestions
+zsh-syntax-highlighting
+fzf
+bat
+eza
+ripgrep
+btop
+tmux
+ncurses-term
+
+kbd

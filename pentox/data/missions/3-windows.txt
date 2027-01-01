@@ -1,0 +1,26 @@
+title: Check a Windows network
+level: Intermediate
+about: Spot the common weak points in a Windows or Active Directory network without touching any accounts.
+
+step: Find the Windows services
+why: These ports show which machines share files, accept remote logins or run the directory (ports 88 and 389).
+run: pentox run nmap -p 88,135,139,389,445,3389,5985 SCOPE
+
+step: Check file sharing security
+why: If signing is not required, an attacker on the network may be able to relay someone else's login. SMB version 1 should be off everywhere.
+run: pentox run nmap --script smb2-security-mode,smb-protocols -p 445 TARGET
+
+step: List shares without a password
+why: Shared folders open to everyone often hold scripts, backups and passwords.
+run: pentox run smbclient -N -L //TARGET
+
+step: Ask the directory about itself
+why: A domain controller tells anyone its domain name. You need that name for most later steps. Any more without a login is a finding.
+run: pentox run ldapsearch -x -H ldap://TARGET -s base namingcontexts
+
+step: Learn the lockout policy first
+why: Guessing passwords can lock out a whole company. Ask the client for the policy and written approval before any password testing. In your own lab, set one and see what happens.
+
+step: Record your findings
+why: Explain what each weakness allows, and give the setting that fixes it.
+run: pentox finding "SMB signing is not required" -s medium --target TARGET --run 1

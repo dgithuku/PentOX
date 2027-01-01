@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=PentOX welcome
+Exec=/usr/bin/pentox-welcome
+OnlyShowIn=XFCE;

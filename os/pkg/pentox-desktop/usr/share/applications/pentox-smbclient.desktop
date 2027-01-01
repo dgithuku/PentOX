@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=smbclient
+Comment=Lists and opens Windows shared folders
+Exec=xfce4-terminal --title smbclient -x pentox-tool smbclient --shell
+Icon=network-workgroup
+Categories=X-PentOX-Windowsnetworks;

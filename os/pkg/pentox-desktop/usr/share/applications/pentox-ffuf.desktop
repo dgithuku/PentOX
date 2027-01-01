@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ffuf
+Comment=Finds hidden pages and folders from a word list
+Exec=xfce4-terminal --title ffuf -x pentox-tool ffuf --shell
+Icon=web-browser
+Categories=X-PentOX-Web;

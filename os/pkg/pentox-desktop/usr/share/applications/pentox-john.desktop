@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=john
+Comment=Cracks password hashes offline
+Exec=xfce4-terminal --title john -x pentox-tool john --shell
+Icon=dialog-password
+Categories=X-PentOX-Passwords;

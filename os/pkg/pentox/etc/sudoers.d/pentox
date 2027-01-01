@@ -1,0 +1,7 @@
+# Status displays read the firewall every few seconds: no password, no log entry.
+Cmnd_Alias PENTOX_STATE = /usr/sbin/nft list table inet pentox, /usr/sbin/nft list table inet pentox_in
+Defaults!PENTOX_STATE !syslog, !pam_session
+%sudo ALL=(root) NOPASSWD: PENTOX_STATE
+# Ask for the password again after 5 minutes.
+Defaults timestamp_timeout=5
+Defaults use_pty

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=socat
+Comment=Connects two data streams, such as a port and a program
+Exec=xfce4-terminal --title socat -x pentox-tool socat --shell
+Icon=network-wired
+Categories=X-PentOX-Traffic;

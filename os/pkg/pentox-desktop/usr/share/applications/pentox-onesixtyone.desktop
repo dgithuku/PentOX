@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=onesixtyone
+Comment=Tries common SNMP passwords
+Exec=xfce4-terminal --title onesixtyone -x pentox-tool onesixtyone --shell
+Icon=system-search
+Categories=X-PentOX-Recon;

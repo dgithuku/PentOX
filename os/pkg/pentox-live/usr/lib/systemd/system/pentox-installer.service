@@ -1,0 +1,19 @@
+[Unit]
+Description=PentOX installer
+ConditionKernelCommandLine=pentox.install
+After=live-config.service systemd-user-sessions.service getty.target
+Conflicts=getty@tty1.service
+After=getty@tty1.service
+
+[Service]
+Environment=TERM=linux
+ExecStart=/bin/sh -c '/usr/sbin/pentox-install; echo; echo "Opening a command line."; exec /bin/bash -l'
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+
+[Install]
+WantedBy=multi-user.target

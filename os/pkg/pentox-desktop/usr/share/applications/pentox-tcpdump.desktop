@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=tcpdump
+Comment=Captures traffic in the terminal
+Exec=xfce4-terminal --title tcpdump -x pentox-tool tcpdump --shell
+Icon=network-wired
+Categories=X-PentOX-Traffic;

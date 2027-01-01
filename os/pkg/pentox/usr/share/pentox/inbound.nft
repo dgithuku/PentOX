@@ -1,0 +1,21 @@
+# Nothing on the network may connect to this machine unless you open a port: pentox-port open 8000
+table inet pentox_in
+delete table inet pentox_in
+table inet pentox_in {
+  set opened {
+    type inet_service
+    flags timeout
+  }
+  chain input {
+    type filter hook input priority 10; policy drop;
+    iifname "lo" accept
+    ct state established,related accept
+    ct state invalid drop
+    meta l4proto ipv6-icmp accept
+    icmp type { echo-request, destination-unreachable, time-exceeded } accept
+    udp sport 67 udp dport 68 accept
+    udp sport 547 udp dport 546 accept
+    tcp dport @opened accept
+    counter drop
+  }
+}

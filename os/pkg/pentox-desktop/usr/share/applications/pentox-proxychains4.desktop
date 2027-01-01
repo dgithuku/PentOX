@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=proxychains4
+Comment=Sends another tool through a proxy
+Exec=xfce4-terminal --title proxychains4 -x pentox-tool proxychains4 --shell
+Icon=network-wired
+Categories=X-PentOX-Traffic;
