@@ -9,7 +9,7 @@ step() { echo; echo "==> $*"; }
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends gnupg apt-utils python3 curl ca-certificates > /dev/null
 cp -r /src /work
-echo less > /work/desktop.txt         # the real desktop is large, and not what this tests
+echo xz-utils > /work/desktop.txt     # the real desktop is large, and not what this tests
 export DESKTOP=/work/desktop.txt
 version() { sed -i "s/^VERSION = .*/VERSION = \"$1\"/" /work/pentox/__init__.py; }
 
@@ -39,10 +39,18 @@ step "Apps from their own makers"
 pentox-apps
 useradd -m tester
 for file in /usr/share/pentox/apps/*.app; do
-  package=$(sed -n 's/^Package: *//p' "$file")
-  dpkg-query -W "$package" || fail "$package is missing"
+  package=$(sed -n 's/^Package: *//p' "$file") folder=$(sed -n 's/^Folder: *//p' "$file")
+  if [ -n "$package" ]; then dpkg-query -W "$package" || fail "$package is missing"; fi
+  if [ -n "$folder" ]; then du -sh "$folder" || fail "$folder is missing"; fi
 done
 runuser -u tester -- code --version || fail "VS Code does not start"
+runuser -u tester -- test -x /opt/BurpSuite/BurpSuite || fail "Burp Suite cannot be started by users"
+ls /usr/share/applications | grep -i burp
+[ -z "$(pentox-apps)" ] || fail "a finished app is installed again"
+
+step "Tor Browser"
+runuser -l tester -c 'pentox-tor-browser < /dev/null' 2> /tmp/tor.log || true     # there is no screen to show it on
+[ -x /home/tester/.local/share/tor-browser/Browser/start-tor-browser ] || { tail -n 5 /tmp/tor.log; fail "Tor Browser is missing"; }
 
 step "Later updates still work"
 apt-get update 2>&1 | tee /tmp/update.log

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Tor Browser
+Comment=Browse through the Tor network
+Exec=pentox-tor-browser %U
+Icon=tor-browser
+Categories=Network;WebBrowser;

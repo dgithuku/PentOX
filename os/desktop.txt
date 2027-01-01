@@ -24,6 +24,7 @@ fonts-dejavu-core
 fonts-inter
 spice-vdagent
 firefox-esr
+xz-utils
 wireshark
 # Pent Office
 libreoffice-writer

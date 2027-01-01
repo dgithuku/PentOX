@@ -109,8 +109,27 @@ Take these from the maker's own installation page, and confirm the key's fingerp
 their site. The maker needs a Debian repository on https. It may then supply that one package and nothing
 else. Later versions of the app come with `pentox-update`.
 
+An app that only has an installer, like Burp Suite, is described by its exact file instead:
+
+```
+Name: Burp Suite
+Version: 2026.12.4
+Size: 490 MB
+Folder: /opt/BurpSuite
+Download-amd64: https://...
+SHA256-amd64: 6b734f...
+Options: -q -overwrite -dir /opt/BurpSuite
+```
+
+Take the checksum from the maker's release page. For a newer version, change `Version`, the address and the
+checksum, and release PentOX again.
+
 Systems install new apps in the background after an update. `pentox-apps` shows the progress or tries
 again. An app that you remove stays removed.
+
+**Tor Browser** works differently. `pentox-tor-browser` puts it in the user's own folder when it is first
+opened, because it updates itself there. Use it for your own browsing. Do not send a client's test through
+Tor: it hides where the test came from, and the last relay can read anything that is not encrypted.
 
 ### Setting up updates, once
 

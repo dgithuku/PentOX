@@ -13,7 +13,7 @@ if nft list table inet pentox >/dev/null 2>&1; then
   echo "The firewall guard is on and blocks downloads. Run: pentox guard off"; exit 1
 fi
 mkdir -p "$state"
-work=$(mktemp -d)
+work=$(mktemp -d /var/tmp/pentox-apps.XXXXXX)     # not /tmp: that is in memory, and downloads can be large
 trap 'rm -rf "$work"' EXIT
 
 get() { sed -n "s/^$1: *//p" "$file"; }
@@ -26,7 +26,30 @@ again() {   # an update may be running at the same time, so try more than once
   done
 }
 
-install_app() {
+# An app with its own installer. We know the exact file, so anything else is refused.
+run_installer() {
+  local arch url folder free bar
+  arch=$(dpkg --print-architecture) folder=$(get Folder)
+  url=$(get "Download-$arch")
+  if [ -z "$url" ]; then echo "There is no version for this processor."; return 1; fi
+  if [ -e "$folder" ] && pgrep -f "^$folder/" > /dev/null; then echo "Close $(get Name) first."; return 1; fi
+  free=$(df --output=avail -BG /var/tmp | tail -n 1 | tr -dc 0-9)
+  if [ "$free" -lt 4 ]; then echo "It needs 4 GB of free space, and there is $free GB."; return 1; fi
+  if [ -t 2 ]; then bar=-#; else bar=-sS; fi
+  again curl -fL "$bar" --proto =https --connect-timeout 20 --speed-limit 1000 --speed-time 60 -o "$work/installer" "$url" ||
+    { echo "It could not be downloaded."; return 1; }
+  if ! echo "$(get "SHA256-$arch")  $work/installer" | sha256sum --check --status; then
+    echo "The download is not the file that PentOX expects."; return 1
+  fi
+  # shellcheck disable=SC2046   # several options on purpose
+  if ! HOME=/root INSTALL4J_TEMP=$work TMPDIR=$work sh "$work/installer" $(get Options) > "$work/log" 2>&1 < /dev/null; then
+    tail -n 3 "$work/log"; return 1
+  fi
+  rm -f "$work/installer"
+}
+
+# An app from its maker's Debian repository.
+add_repository() {
   local package host found keyring source
   package=$(get Package) keyring=$(get Keyring) source=$(get Source)
   host=$(get URIs); host=${host#https://}; host=${host%%/*}
@@ -58,24 +81,32 @@ install_app() {
   return 1
 }
 
+# Finished means: this version was installed, or you removed the app and it should stay removed.
+finished() {
+  [ -e "$state/$app" ] || return 1
+  [ -z "$(get Version)" ] || [ "$(cat "$state/$app")" = "$(get Version)" ] || [ ! -e "$(get Folder)" ]
+}
+install_app() {
+  if [ -n "$(get Folder)" ]; then run_installer; return; fi
+  dpkg-query -W -f '${db:Status-Status}' "$(get Package)" 2>/dev/null | grep -qx installed || add_repository
+}
+
 failed=0
 for file in "$apps"/*.app; do
   [ -e "$file" ] || continue
   app=$(basename "$file" .app)
-  # Ask again for an app only if it was never installed. If you removed it, it stays removed.
-  [ ! -e "$state/$app" ] || continue
-  echo "Installing $(get Name). This can take a few minutes..."
+  if finished; then continue; fi
+  size=$(get Size)
+  echo "Installing $(get Name)${size:+ ($size)}. This can take a few minutes..."
   exec 9> /run/pentox-apps.lock
-  flock 9        # the background service may be busy with it already
-  if [ ! -e "$state/$app" ]; then
-    if dpkg-query -W -f '${db:Status-Status}' "$(get Package)" 2>/dev/null | grep -qx installed || install_app 9>&-; then
-      touch "$state/$app"
-    else
-      echo "$(get Name) is not installed yet. To try again, run: pentox-apps"
-      failed=1; exec 9>&-; continue
-    fi
+  if ! flock -n 9; then echo "It is being installed in the background already. Waiting for that..."; flock 9; fi
+  if finished || install_app 9>&-; then
+    get Version > "$state/$app"
+    echo "$(get Name) is ready."
+  else
+    echo "$(get Name) is not installed yet. To try again, run: pentox-apps"
+    failed=1
   fi
   exec 9>&-
-  echo "$(get Name) is ready."
 done
 [ "$failed" = 0 ]

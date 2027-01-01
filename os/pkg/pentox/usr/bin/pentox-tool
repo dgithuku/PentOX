@@ -12,5 +12,5 @@ IFS=$'\t' read -r name phase about example <<< "$line"
 printf '\n  %s  (%s)\n  %s\n\n  Example:  %s\n  Manual:   man %s\n\n' "$name" "$phase" "$about" "$example" "$name"
 if [ "${2:-}" = --shell ]; then
   grep -q TARGET <<< "$example" && printf '  Replace TARGET with an address in your scope.\n\n'
-  exec bash
+  exec "${SHELL:-/bin/bash}"
 fi

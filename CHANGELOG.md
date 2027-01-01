@@ -1,5 +1,13 @@
 # What's new
 
+## 0.5.2
+
+- Burp Suite, in the menu under Web. Each system fetches it from PortSwigger by itself after the update (490 MB).
+  To watch or to try again, run `pentox-apps`
+- Tor Browser, in the menu under Internet. It is fetched from the Tor Project, with its signature checked, the first time
+  you open it
+- Terminals that PentOX Home and the tool menu open now use your own shell, with the same prompt as everywhere else
+
 ## 0.5.1
 
 - Visual Studio Code is part of the PentOX desktop. Each system fetches it from Microsoft by itself, a few minutes after

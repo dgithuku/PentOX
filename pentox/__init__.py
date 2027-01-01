@@ -25,7 +25,7 @@ try:
 except ImportError:  # Windows
     pty = None
 
-VERSION = "0.5.1"
+VERSION = "0.5.2"
 SEVERITIES = ["critical", "high", "medium", "low", "info"]
 STATUSES = ["open", "fixed", "accepted"]  # accepted: the client chose to live with the risk
 # Words ending in these are treated as file names, not hosts. None is a real TLD.

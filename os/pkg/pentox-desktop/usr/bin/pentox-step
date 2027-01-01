@@ -6,7 +6,12 @@ echo
 echo "  Press Enter to run this, or change it first. Ctrl+C cancels."
 echo
 read -e -r -p "> " -i "$command" command || exit 1
-history -s -- "$command"
 eval "$command"
 echo
-exec bash
+# Go on in your own shell, with this command one press of the up arrow away.
+shell=${SHELL:-/bin/bash}
+case $shell in
+  */zsh) (umask 077; printf ': %(%s)T:0;%s\n' -1 "$command" >> ~/.zsh_history) ;;
+  */bash) (umask 077; printf '%s\n' "$command" >> ~/.bash_history) ;;
+esac
+exec "$shell"

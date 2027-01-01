@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Burp Suite
+Comment=See and change the traffic between a browser and a website
+Exec=/opt/BurpSuite/BurpSuite %U
+TryExec=/opt/BurpSuite/BurpSuite
+Icon=/opt/BurpSuite/.install4j/BurpSuite.png
+StartupWMClass=install4j-burp-StartBurp
+Categories=X-PentOX-Web;
