@@ -1,6 +1,5 @@
 """The welcome screen, the status line, and a full-screen Home for the command line."""
 
-import curses
 import os
 import platform
 import re
@@ -14,7 +13,22 @@ from pathlib import Path
 from pentox import VERSION, PentoxError, Workspace, active_name, dt, findings, friendly, guard_state, home, missions
 from pentox.security import update_ready
 
+try:
+    import curses
+except ImportError:  # Windows
+    curses = None
+
 LOGO = ["█▀█ █▀▀ █▄ █ ▀█▀ █▀█ ▀▄▀", "█▀▀ ██▄ █ ▀█  █  █▄█ █ █"]
+
+HINTS = {
+    "system": (
+        ("home", "full screen"),
+        ("deck", "split screen"),
+        ("keys", "shortcuts"),
+        ("pentox-update", "update"),
+    ),
+    "app": (("pentox status", "scope and progress"), ("pentox mission", "guided work"), ("pentox -h", "everything")),
+}
 
 
 def logo():
@@ -57,23 +71,30 @@ def read(path):
 
 
 def machine():
+    """Facts about this machine. Windows and macOS do not offer them all without extra software."""
+    system = {"Darwin": "macOS"}.get(platform.system(), platform.system())
+    release = platform.mac_ver()[0] if system == "macOS" else platform.release().split("-")[0]
+    disk = shutil.disk_usage(Path.home().anchor)
+    out = [
+        ("System", f"PentOX {VERSION}, {system} {release}"),
+        ("Disk", f"{disk.free / 1e9:.0f} GB free of {disk.total / 1e9:.0f}"),
+    ]
+    if system != "Linux":
+        return out
     memory = {k: int(v.split()[0]) for k, v in (x.split(":") for x in read("/proc/meminfo").splitlines() if "kB" in x)}
     used = (memory.get("MemTotal", 0) - memory.get("MemAvailable", 0)) / 1048576
-    disk = shutil.disk_usage("/")
     up = int(float((read("/proc/uptime") or "0").split()[0]))
     address = ""
     if shutil.which("ip"):
-        out = subprocess.run(
+        found = subprocess.run(
             ["ip", "-br", "-4", "addr", "show", "scope", "global"], capture_output=True, text=True
         ).stdout
         address = ", ".join(
-            f"{x.split()[2].split('/')[0]} ({x.split()[0]})" for x in out.splitlines() if len(x.split()) > 2
+            f"{x.split()[2].split('/')[0]} ({x.split()[0]})" for x in found.splitlines() if len(x.split()) > 2
         )
-    return [
-        ("System", f"PentOX {VERSION}, Linux {platform.release().split('-')[0]}"),
-        ("Up for", f"{up // 3600} h {up % 3600 // 60} min"),
+    return out + [
         ("Memory", f"{used:.1f} of {memory.get('MemTotal', 0) / 1048576:.1f} GB"),
-        ("Disk", f"{disk.free / 1e9:.0f} GB free of {disk.total / 1e9:.0f}"),
+        ("Up for", f"{up // 3600} h {up % 3600 // 60} min"),
         ("Address", address or "Not connected"),
     ]
 
@@ -98,15 +119,7 @@ def hello_command(a):
         print(f"  {c('36', 'Update      ')}{c('32', f'PentOX {new} is ready')}: {c('1', 'pentox-update')}")
     print(
         "\n  "
-        + "   ".join(
-            f"{c('1;36', k)} {v}"
-            for k, v in (
-                ("home", "full screen"),
-                ("deck", "split screen"),
-                ("keys", "shortcuts"),
-                ("pentox-update", "update"),
-            )
-        )
+        + "   ".join(f"{c('1;36', k)} {v}" for k, v in HINTS["system" if shutil.which("pentox-update") else "app"])
         + "\n"
     )
 
@@ -481,6 +494,8 @@ class Screen:
 
 
 def home_command(a):
+    if curses is None:
+        raise PentoxError("the full-screen Home does not work in Windows. Use pentox status and pentox mission instead")
     if not (sys.stdin.isatty() and sys.stdout.isatty()):
         raise PentoxError("PentOX Home needs a terminal")
     os.environ.setdefault("ESCDELAY", "25")

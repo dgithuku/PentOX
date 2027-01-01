@@ -856,6 +856,9 @@ def parser():
 
 def main(argv=None):
     os.umask(0o077)  # engagement data is private to the user
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):  # Windows cannot write every character to a file or a pipe
+            stream.reconfigure(errors="replace")
     a = parser().parse_args(argv)
     try:
         home().mkdir(parents=True, exist_ok=True)

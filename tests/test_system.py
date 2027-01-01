@@ -4,6 +4,7 @@ import importlib.util
 import io
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -183,7 +184,29 @@ class Screens(Base):
         code, out = self.px("security")
         self.assertIn(code, (0, 1))
         self.assertRegex(out, r"\d+ of \d+ good")
+
+    def test_welcome(self):
         self.assertIn("lab (lab)", self.ok("hello"))
+
+    def test_like_windows(self):
+        """No curses module, and an output file that cannot hold every character."""
+
+        def run(command):
+            code = "import sys; sys.modules['curses'] = None; import pentox; sys.exit(pentox.main(sys.argv[1:]))"
+            return subprocess.run(
+                [sys.executable, "-c", code, command],
+                env=dict(os.environ, PYTHONIOENCODING="cp1252"),
+                cwd=Path(pentox.__file__).parents[1],
+                capture_output=True,
+                text=True,
+                encoding="cp1252",
+            )
+
+        for command in ("line", "hello", "status"):
+            done = run(command)
+            self.assertEqual(done.returncode, 0, done.stderr)
+            self.assertIn("lab", done.stdout)
+        self.assertEqual(run("home").returncode, 2)
 
 
 if __name__ == "__main__":
