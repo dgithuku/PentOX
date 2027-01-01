@@ -12,8 +12,9 @@ done
 GNUPGHOME=$(mktemp -d); export GNUPGHOME
 trap 'gpgconf --kill all 2>/dev/null; rm -rf "$GNUPGHOME"' EXIT
 printf '%s\n' "$PENTOX_SIGNING_KEY" | gpg --batch --quiet --import
-# The key must be the one that installed systems trust, or they would refuse every update.
 mine=$(gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr/ {print $10; exit}')
+if grep -q "^${mine:-none}" "$HERE/retired-keys.txt"; then echo "This signing key is retired. Make a new one."; exit 1; fi
+# The key must be the one that installed systems trust, or they would refuse every update.
 known=$(gpg --batch --with-colons --show-keys "$HERE/pentox-repo.asc" | awk -F: '/^fpr/ {print $10; exit}')
 [ "$mine" = "$known" ] || { echo "The signing key does not match os/pentox-repo.asc"; exit 1; }
 

@@ -1,0 +1,2 @@
+# Signing keys that must never be used again, by fingerprint.
+18A4D63426AFA5657EA6BBFF05EC3B1E196E40D6  its private part was public on 2027-01-02, before any system trusted it

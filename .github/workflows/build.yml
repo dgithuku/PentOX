@@ -21,6 +21,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: python -m pip install python-docx openpyxl ruff==0.16.9
+      - name: No private key in the code
+        run: "! git grep -lE 'BEGIN PGP [P]RIVATE KEY'"
       - run: ruff check . && ruff format --check .
       - run: python -m unittest
 
@@ -43,6 +45,18 @@ jobs:
       url: ${{ steps.plan.outputs.url }}
     steps:
       - uses: actions/checkout@v7
+      # The public part may be seen by anyone. It belongs in os/pentox-repo.asc.
+      - name: Show the public part of the signing key
+        env:
+          SIGNING_KEY: ${{ secrets.PENTOX_SIGNING_KEY }}
+        if: env.SIGNING_KEY != ''
+        run: |
+          export GNUPGHOME=$(mktemp -d)
+          printf '%s\n' "$SIGNING_KEY" | gpg --batch --quiet --import || { echo "::error::The secret PENTOX_SIGNING_KEY is not a complete private key."; exit 1; }
+          mine=$(gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr/ {print $10; exit}')
+          echo "Fingerprint: $mine"
+          if grep -q "^$mine" os/retired-keys.txt; then echo "::error::This signing key is retired. Make a new one: bash os/make-key.sh --replace"; exit 1; fi
+          echo "Public part, as base64: $(gpg --batch --armor --export | base64 -w0)"
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}

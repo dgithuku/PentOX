@@ -23,4 +23,4 @@ echo "1. On GitHub: Settings > Secrets and variables > Actions > New repository 
 echo "   Name:   PENTOX_SIGNING_KEY"
 echo "   Secret: everything in PRIVATE-signing-key.txt"
 echo "2. Keep a copy somewhere safe and offline, then delete PRIVATE-signing-key.txt"
-echo "3. Commit os/pentox-repo.asc. That one is public."
+echo "3. Commit os/pentox-repo.asc. That one is public, and says PUBLIC KEY in its first line."
