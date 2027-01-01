@@ -1,0 +1,8 @@
+[Unit]
+Description=Install missing PentOX apps after starting
+
+[Timer]
+OnBootSec=2min
+
+[Install]
+WantedBy=timers.target

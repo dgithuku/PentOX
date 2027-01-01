@@ -95,6 +95,19 @@ set timeout=10
 set default=0
 set menu_color_normal=light-gray/black
 set menu_color_highlight=black/cyan
+if [ "\$grub_cpu" = i386 ]; then
+  if cpuid -l; then true; else
+    clear
+    echo "PentOX needs a 64-bit computer, and this one is 32-bit."
+    echo
+    echo "In VirtualBox: switch the machine off, then set"
+    echo "Settings > General > Version to Debian (64-bit)."
+    echo
+    echo "Press Enter to restart."
+    read answer
+    reboot
+  fi
+fi
 menuentry "Try PentOX" {
   linux /live/vmlinuz $OPTS persistence quiet
   initrd /live/initrd.img

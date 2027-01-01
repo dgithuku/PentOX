@@ -36,6 +36,16 @@ mv "$release" dists/stable/Release; chmod 644 dists/stable/Release
 gpg --batch --yes --clearsign -o dists/stable/InRelease dists/stable/Release
 gpg --batch --yes --armor --detach-sign -o dists/stable/Release.gpg dists/stable/Release
 cp "$HERE/pentox-repo.asc" pentox-repo.asc
+# For systems from an image that had no update address yet. It adds the same files that the pentox package brings.
+part() { dpkg-deb --fsys-tarfile pool/pentox_*_all.deb | tar -xO "./$1"; }
+{ echo '#!/bin/bash'
+  echo '# Connect this PentOX system to its updates. You need this only once.'
+  echo 'set -euo pipefail'
+  echo '[ "$(id -u)" = 0 ] || exec sudo bash "$0" "$@"'
+  for f in usr/share/keyrings/pentox-repo.asc etc/apt/sources.list.d/pentox.sources etc/apt/preferences.d/pentox; do
+    echo "cat > /$f <<'PENTOX'"; part "$f"; echo PENTOX; echo "chmod 644 /$f"
+  done
+  echo 'echo "Connected. Now run: pentox-update"'; } > connect.sh
 cat > index.html <<'H'
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PentOX updates</title>
 <style>body{font:16px/1.6 system-ui,sans-serif;background:#0a141c;color:#e8f1f1;max-width:38rem;margin:15vh auto;padding:0 1.5rem}h1{color:#2dd4bf}code{background:#13242f;padding:.15em .45em;border-radius:6px}</style>

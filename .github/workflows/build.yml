@@ -24,8 +24,15 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: python -m unittest
 
-  plan:
+  update:
     needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker run --rm -v "$PWD:/src:ro" debian:trixie bash /src/tests/update.sh
+
+  plan:
+    needs: [test, update]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

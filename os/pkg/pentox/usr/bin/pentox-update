@@ -50,6 +50,7 @@ if [ "$before" != "$after" ]; then
   awk -v old="## $before" '/^## / { show = 1 } $0 == old { exit } show' /usr/share/pentox/news.md
   echo "Sign out and in again to see changes to the desktop."
 fi
+pentox-apps || true
 if [ -z "$url" ]; then
   echo "Note: this copy was built without an update address, so PentOX's own parts do not update."
 fi

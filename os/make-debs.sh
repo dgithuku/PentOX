@@ -54,15 +54,20 @@ package() {   # name, description, dependency lines, diverted files...
     chmod 755 "$dir/DEBIAN/preinst" "$dir/DEBIAN/postrm"
   fi
   if [ "$name" = pentox ]; then
-    printf '#!/bin/sh\nset -e\ncp /usr/share/pentox/motd /etc/motd\npy3compile -p pentox || true\nsystemctl enable pentox-firewall.service || true\nif [ -d /run/systemd/system ]; then systemctl daemon-reload; systemctl restart pentox-firewall.service; sysctl -q --system || true; fi\n' > "$dir/DEBIAN/postinst"
+    printf '#!/bin/sh\nset -e\ncp /usr/share/pentox/motd /etc/motd\npy3compile -p pentox || true\nsystemctl enable pentox-firewall.service pentox-apps.timer || true\nif [ -d /run/systemd/system ]; then systemctl daemon-reload; systemctl restart pentox-firewall.service; sysctl -q --system || true; fi\n' > "$dir/DEBIAN/postinst"
     printf '#!/bin/sh\nset -e\npy3clean -p pentox || true\n' > "$dir/DEBIAN/prerm"
     chmod 755 "$dir/DEBIAN/postinst" "$dir/DEBIAN/prerm"
+  fi
+  if [ "$name" = pentox-desktop ]; then
+    # Fetch new apps in the background, because apt is still busy with this package.
+    printf '#!/bin/sh\nset -e\nif [ -d /run/systemd/system ]; then systemctl daemon-reload; systemctl start --no-block pentox-apps.service || true; fi\n' > "$dir/DEBIAN/postinst"
+    chmod 755 "$dir/DEBIAN/postinst"
   fi
   dpkg-deb --build --root-owner-group -Zxz "$dir" "$OUT/${name}_${VERSION}_all.deb" >/dev/null
 }
 
 package pentox "PentOX command, updates and system identity" \
-  "Depends: python3, sudo, nftables, gnupg, python3-docx, python3-openpyxl\nRecommends: $(list "$HERE/base.txt")" /etc/os-release /etc/issue
+  "Depends: python3, sudo, nftables, gnupg, curl, ca-certificates, python3-docx, python3-openpyxl\nRecommends: $(list "$HERE/base.txt")" /etc/os-release /etc/issue
 package pentox-tools "PentOX selection of penetration testing tools" \
   "Depends: pentox (= $VERSION)\nRecommends: $(list "$TOOLS")"
 package pentox-desktop "PentOX desktop and login screen" \

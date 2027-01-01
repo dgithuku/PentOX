@@ -1,5 +1,12 @@
 # What's new
 
+## 0.5.1
+
+- Visual Studio Code is part of the PentOX desktop. Each system fetches it from Microsoft by itself, a few minutes after
+  the update. To watch or to try again, run `pentox-apps`
+- `pentox hello` and the status line work on Windows and macOS
+- A 32-bit virtual machine shows what to change instead of a black screen
+
 ## 0.5.0
 
 - PentOX Home: one place that leads from scope to report, as a desktop app and for the command line (`home`)

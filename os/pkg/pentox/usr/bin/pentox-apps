@@ -1,0 +1,81 @@
+#!/bin/bash
+# Install the apps that come with PentOX but belong to other makers, such as Visual Studio Code.
+# Their licences may not let us put them in the image, so each system fetches them from the maker.
+# Every app is one file in /usr/share/pentox/apps. The README explains what goes in it.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || exec sudo "$0" "$@"
+apps=/usr/share/pentox/apps
+state=/var/lib/pentox/apps
+tries=${PENTOX_TRIES:-3}
+
+if [ -d /run/live/medium ]; then echo "This is the live system: apps would be lost at shutdown."; exit; fi
+if nft list table inet pentox >/dev/null 2>&1; then
+  echo "The firewall guard is on and blocks downloads. Run: pentox guard off"; exit 1
+fi
+mkdir -p "$state"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+get() { sed -n "s/^$1: *//p" "$file"; }
+again() {   # an update may be running at the same time, so try more than once
+  local n
+  for ((n = 1; ; n++)); do
+    "$@" && return
+    [ "$n" -lt "$tries" ] || return 1
+    sleep 10
+  done
+}
+
+install_app() {
+  local package host found keyring source
+  package=$(get Package) keyring=$(get Keyring) source=$(get Source)
+  host=$(get URIs); host=${host#https://}; host=${host%%/*}
+
+  again curl -fsSL --proto =https --connect-timeout 20 --max-time 120 -o "$work/key" "$(get Key)" ||
+    { echo "Its key could not be downloaded."; return 1; }
+  # Exactly one key, and the one we expect: otherwise somebody else could send software to this system.
+  found=$(GNUPGHOME=$work gpg --batch --with-colons --show-keys "$work/key" 2>/dev/null |
+    awk -F: '$1 == "pub" { want = 1; next } want && $1 == "fpr" { print $10; want = 0 }')
+  if [ "$found" != "$(get Fingerprint)" ]; then echo "Its key is not the one that PentOX expects."; return 1; fi
+  rm -f "$work/keyring"
+  GNUPGHOME=$work gpg --batch --quiet --dearmor -o "$work/keyring" < "$work/key"
+
+  install -Dm644 "$work/keyring" "$keyring"
+  printf 'Types: deb\nURIs: %s\nSuites: %s\nComponents: %s\nArchitectures: %s\nSigned-By: %s\n' \
+    "$(get URIs)" "$(get Suites)" "$(get Components)" "$(dpkg --print-architecture)" "$keyring" > "$source"
+  # This maker may supply its own app and nothing else.
+  printf 'Package: *\nPin: origin "%s"\nPin-Priority: -1\n\nPackage: %s\nPin: origin "%s"\nPin-Priority: 500\n' \
+    "$host" "$package" "$host" > "/etc/apt/preferences.d/pentox-app-$app"
+  if [ -n "$(get Debconf)" ]; then get Debconf | debconf-set-selections; fi
+
+  if again apt-get update -qq -o Dir::Etc::sourcelist="$source" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 \
+      -o APT::Update::Error-Mode=any &&
+    again env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq -o DPkg::Lock::Timeout=900 "$package" > "$work/log" 2>&1
+  then return; fi
+  # Leave nothing behind that could hold up later updates.
+  rm -f "$keyring" "$source" "/etc/apt/preferences.d/pentox-app-$app"
+  if [ -s "$work/log" ]; then tail -n 3 "$work/log"; fi
+  return 1
+}
+
+failed=0
+for file in "$apps"/*.app; do
+  [ -e "$file" ] || continue
+  app=$(basename "$file" .app)
+  # Ask again for an app only if it was never installed. If you removed it, it stays removed.
+  [ ! -e "$state/$app" ] || continue
+  echo "Installing $(get Name). This can take a few minutes..."
+  exec 9> /run/pentox-apps.lock
+  flock 9        # the background service may be busy with it already
+  if [ ! -e "$state/$app" ]; then
+    if dpkg-query -W -f '${db:Status-Status}' "$(get Package)" 2>/dev/null | grep -qx installed || install_app 9>&-; then
+      touch "$state/$app"
+    else
+      echo "$(get Name) is not installed yet. To try again, run: pentox-apps"
+      failed=1; exec 9>&-; continue
+    fi
+  fi
+  exec 9>&-
+  echo "$(get Name) is ready."
+done
+[ "$failed" = 0 ]

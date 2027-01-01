@@ -1,5 +1,6 @@
 #!/bin/bash
-# Make the key that signs PentOX updates. Do this once, on your own computer:
+# Make the key that signs PentOX updates. Do this once, on your own computer: bash os/make-key.sh
+# Without Linux:
 #   docker run --rm -it -v "${PWD}:/src" debian:trixie bash /src/os/make-key.sh
 # Whoever has the private part can send software to every PentOX system, so never commit or share it.
 set -euo pipefail

@@ -1,0 +1,10 @@
+[Unit]
+Description=Install the apps that come with PentOX from their makers
+ConditionPathExists=!/run/live/medium
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PENTOX_TRIES=30
+ExecStart=/usr/bin/pentox-apps

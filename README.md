@@ -88,15 +88,47 @@ every installed system. A push without a new number is only tested.
 To add a tool, add its Debian package to `os/tools.txt`. Installed systems get it with the next version.
 `os/desktop.txt` and `os/base.txt` hold the rest.
 
+### Adding an app from another maker
+
+Some apps are not in Debian, and their licence may not let us copy them. PentOX then fetches them from the
+maker, like Visual Studio Code. Each app is one file in `os/pkg/pentox-desktop/usr/share/pentox/apps/`:
+
+```
+Name: Visual Studio Code
+Package: code
+URIs: https://packages.microsoft.com/repos/code
+Suites: stable
+Components: main
+Key: https://packages.microsoft.com/keys/microsoft.asc
+Fingerprint: BC528686B50D79E339D3721CEB3E94ADBE1229CF
+Keyring: /usr/share/keyrings/microsoft.gpg
+Source: /etc/apt/sources.list.d/vscode.sources
+```
+
+Take these from the maker's own installation page, and confirm the key's fingerprint in a second place on
+their site. The maker needs a Debian repository on https. It may then supply that one package and nothing
+else. Later versions of the app come with `pentox-update`.
+
+Systems install new apps in the background after an update. `pentox-apps` shows the progress or tries
+again. An app that you remove stays removed.
+
 ### Setting up updates, once
 
 Updates are signed, so nobody else can send software to your systems.
 
-1. On your own computer, in this folder:
+1. On your own computer, in this folder: `bash os/make-key.sh` on PentOX or another Linux, or anywhere else
    `docker run --rm -it -v "${PWD}:/src" debian:trixie bash /src/os/make-key.sh`
 2. Follow the three steps it prints: save the private part as the GitHub secret `PENTOX_SIGNING_KEY`,
    keep an offline copy, and commit `os/pentox-repo.asc`.
 3. Raise `VERSION` and push. Images from that version on receive updates.
+
+A system that you installed from an earlier image needs to be connected once. In a public repository:
+
+```
+curl -fsSLO https://raw.githubusercontent.com/dgithuku/PentOX/updates/connect.sh
+sudo bash connect.sh
+pentox-update
+```
 
 If the repository is private, each installed system also needs permission to read it, once:
 
